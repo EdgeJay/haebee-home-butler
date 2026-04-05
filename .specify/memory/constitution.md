@@ -212,7 +212,7 @@ Cross-package dependencies must flow in one direction: gateway → agent → too
 - The heartbeat scheduler must log every evaluation: the checklist item checked, the decision made (action taken or HEARTBEAT_OK), and the duration.
 - Every LLM call must log: provider, model, input token count, output token count, latency, and whether a tool call was returned.
 - Every tool invocation must log: tool name, invoking user, permission check result, and outcome (success, failure, blocked).
-- A `/healthz` HTTP endpoint must be present on the gateway and return a JSON payload indicating the status of all configured services (LLM provider reachability, channel connectivity, auxiliary service connectivity).
+- A `/health` HTTP endpoint must be present on the gateway and return a JSON payload indicating the status of all configured services (LLM provider reachability, channel connectivity, auxiliary service connectivity).
 
 ---
 
@@ -225,4 +225,4 @@ Cross-package dependencies must flow in one direction: gateway → agent → too
 
 ---
 
-*Version: 1.0.0 | Ratified: 2026-04-05 | Last Amended: 2026-04-05*
+*Version: 1.0.1 | Ratified: 2026-04-05 | Last Amended: 2026-04-05*
