@@ -17,7 +17,7 @@
 
 **Purpose**: Go module bootstrap, directory scaffolding, and development tooling
 
-- [ ] T001 Initialise Go module (`go mod init`) and add `gopkg.in/yaml.v3` dependency in `go.mod` / `go.sum`
+- [x] T001 Initialise Go module (`go mod init`) and add `go.yaml.in/yaml/v4` dependency in `go.mod` / `go.sum`
 - [ ] T002 Create directory structure per plan.md: `cmd/haebee/`, `internal/config/`, `internal/gateway/telegram/`, `internal/users/`, `internal/workspace/`, `config/`, `workspace/users/`
 - [ ] T003 [P] Create `Makefile` with targets: `build`, `test`, `test-integration`, `dev`, `down`, `lint` per quickstart.md
 - [ ] T004 [P] Create example config files `config/runtime.yml.example` and `config/channels.yml.example` with placeholder env-var refs matching the `RuntimeConfig` and `ChannelsConfig` schemas from data-model.md
@@ -34,7 +34,7 @@
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete.
 
 - [ ] T006 Define `RuntimeConfig` and `ChannelsConfig` Go structs (including nested `TelegramConfig` and `AllowlistEntry`) in `internal/config/loader.go` matching data-model.md Config Structures schema
-- [ ] T007 [P] Implement YAML loader with `gopkg.in/yaml.v3` strict unmarshalling (`KnownFields(true)`) and `${ENV_VAR}` substitution that exits non-zero with a structured error if a referenced env var is unset, in `internal/config/loader.go`
+- [ ] T007 [P] Implement YAML loader with `go.yaml.in/yaml/v4` strict unmarshalling (`KnownFields(true)`) and `${ENV_VAR}` substitution that exits non-zero with a structured error if a referenced env var is unset, in `internal/config/loader.go`
 - [ ] T008 [P] Implement struct-based config validator (non-empty required fields, valid log-level values, valid port range) in `internal/config/validator.go` with exit-on-failure semantics
 - [ ] T009 Implement structured JSON logger with a secret-redacting `slog.Handler` wrapper in `internal/gateway/logger.go`; wrapper intercepts known secret key names and replaces values with `[REDACTED]` before passing to the underlying JSON handler
 - [ ] T010 [P] Write unit tests for config loader in `internal/config/loader_test.go`: env-var substitution, strict-field rejection of unknown keys, missing-required-var detection

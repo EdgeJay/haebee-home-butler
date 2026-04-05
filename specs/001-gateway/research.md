@@ -58,13 +58,14 @@ Cloudflare Tunnel satisfies Article II because:
 
 ## 2. YAML Parsing Library
 
-**Decision**: `gopkg.in/yaml.v3`
+**Decision**: `go.yaml.in/yaml/v4`
 
-**Rationale**: The constitution (Article I) prohibits other *runtime languages* in the core engine — it does not prohibit Go packages. `gopkg.in/yaml.v3` is the canonical Go YAML library, vendored by almost every Go project that reads YAML. It maps cleanly to Go structs, supports strict unmarshalling (`KnownFields(true)`) to catch unrecognised config fields (satisfying FR-006's validation requirement), and has no transitive dependencies.
+**Rationale**: The constitution (Article I) prohibits other *runtime languages* in the core engine — it does not prohibit Go packages. `go.yaml.in/yaml/v4` is the official successor to `gopkg.in/yaml.v3`, maintained by the YAML organisation. The v3 module has been archived. v4 retains the same API surface (`yaml.Unmarshal`, struct tags, `KnownFields(true)` for strict unmarshalling to catch unrecognised config fields per FR-006), and has no transitive dependencies.
 
 **Alternatives considered**:
+- `gopkg.in/yaml.v3`: Original choice; archived and superseded by `go.yaml.in/yaml/v4`. Rejected in favour of the actively maintained official port.
 - Hand-rolled YAML parser: Not feasible; Go stdlib has no YAML support.
-- `github.com/goccy/go-yaml`: Capable, but `yaml.v3` is more widely used and sufficient for config-file parsing.
+- `github.com/goccy/go-yaml`: Capable, but `go.yaml.in/yaml/v4` is the canonical successor and sufficient for config-file parsing.
 
 ---
 
