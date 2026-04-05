@@ -18,10 +18,10 @@
 **Purpose**: Go module bootstrap, directory scaffolding, and development tooling
 
 - [x] T001 Initialise Go module (`go mod init`) and add `go.yaml.in/yaml/v4` dependency in `go.mod` / `go.sum`
-- [ ] T002 Create directory structure per plan.md: `cmd/haebee/`, `internal/config/`, `internal/gateway/telegram/`, `internal/users/`, `internal/workspace/`, `config/`, `workspace/users/`
-- [ ] T003 [P] Create `Makefile` with targets: `build`, `test`, `test-integration`, `dev`, `down`, `lint` per quickstart.md
-- [ ] T004 [P] Create example config files `config/runtime.yml.example` and `config/channels.yml.example` with placeholder env-var refs matching the `RuntimeConfig` and `ChannelsConfig` schemas from data-model.md
-- [ ] T005 [P] Create workspace seed stub files: `workspace/SOUL.md`, `workspace/AGENTS.md`, `workspace/IDENTITY.md`, `workspace/USER.md`, `workspace/users/USER_template.md`
+- [x] T002 Create directory structure per plan.md: `cmd/haebee/`, `internal/config/`, `internal/gateway/telegram/`, `internal/users/`, `internal/workspace/`, `config/`, `workspace/users/`
+- [x] T003 [P] Create `Makefile` with targets: `build`, `test`, `test-integration`, `dev`, `down`, `lint` per quickstart.md
+- [x] T004 [P] Create example config files `config/runtime.yml.example` and `config/channels.yml.example` with placeholder env-var refs matching the `RuntimeConfig` and `ChannelsConfig` schemas from data-model.md
+- [x] T005 [P] Create workspace seed stub files: `workspace/SOUL.md`, `workspace/AGENTS.md`, `workspace/IDENTITY.md`, `workspace/USER.md`, `workspace/users/USER_template.md`
 
 ---
 

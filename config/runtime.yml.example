@@ -1,0 +1,13 @@
+# runtime.yml — Gateway runtime configuration
+# Copy to runtime.yml and adjust values as needed.
+# Secrets must never be placed here; use environment variables instead.
+
+# Port the gateway HTTP server listens on.
+gateway_port: 8080
+
+# Log level: debug | info | warn | error
+log_level: info
+
+# How often (in seconds) the gateway re-reads channels.yml to pick up
+# allowlist changes without a process restart (hot-reload).
+config_reload_interval: 10
