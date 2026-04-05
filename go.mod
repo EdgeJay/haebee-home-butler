@@ -1,3 +1,5 @@
 module github.com/EdgeJay/haebee-home-butler
 
-go 1.25.3
+go 1.26
+
+require go.yaml.in/yaml/v4 v4.0.0-rc.4

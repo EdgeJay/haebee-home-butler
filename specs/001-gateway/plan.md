@@ -27,7 +27,7 @@ and tested independently.
 
 **Language/Version**: Go 1.26+
 **Primary Dependencies**: Go standard library (`net/http`, `log/slog`, `encoding/json`,
-`sync`, `context`, `os`); `gopkg.in/yaml.v3` for YAML parsing; `cloudflared` binary
+`sync`, `context`, `os`); `go.yaml.in/yaml/v4` for YAML parsing; `cloudflared` binary
 (Docker sidecar — not a Go dependency); no other third-party runtime Go dependencies
 **Storage**: None — allowlist and user profiles are read from YAML/Markdown files; no
 database for this feature
