@@ -1,0 +1,30 @@
+# channels.yml — Channel adapter configuration
+# Copy to channels.yml and fill in environment variable references.
+# Actual secret values must be set as environment variables — never hardcoded here.
+
+telegram:
+  # Telegram Bot API token — obtain from @BotFather.
+  # Set the TELEGRAM_BOT_TOKEN environment variable before starting.
+  token: "${TELEGRAM_BOT_TOKEN}"
+
+  # Full base URL of the Cloudflare Tunnel endpoint, e.g. https://haebee.example.com
+  # The gateway appends /webhook/telegram to form the full webhook URL.
+  # Set the TELEGRAM_WEBHOOK_BASE_URL environment variable before starting.
+  webhook_base_url: "${TELEGRAM_WEBHOOK_BASE_URL}"
+
+  # Random secret token verified on every inbound Telegram webhook POST via
+  # the X-Telegram-Bot-Api-Secret-Token header. Generate with: openssl rand -hex 32
+  # Set the TELEGRAM_WEBHOOK_SECRET environment variable before starting.
+  webhook_secret: "${TELEGRAM_WEBHOOK_SECRET}"
+
+  # Allowlist of Telegram sender IDs permitted to interact with the gateway.
+  # Each entry must include the numeric Telegram user ID (as a string),
+  # the channel type, and an optional human-readable label for logging.
+  allowlist:
+    - sender_id: "123456789"
+      channel_type: telegram
+      label: "owner"
+    # Add further entries for invited users:
+    # - sender_id: "987654321"
+    #   channel_type: telegram
+    #   label: "alice"
