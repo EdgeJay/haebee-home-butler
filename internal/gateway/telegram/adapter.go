@@ -1,0 +1,99 @@
+package telegram
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"sync"
+
+	"github.com/EdgeJay/haebee-home-butler/internal/gateway"
+)
+
+// Compile-time interface enforcement — T023 will add this explicitly.
+var _ gateway.ChannelAdapter = (*TelegramAdapter)(nil)
+
+// TelegramAdapter implements gateway.ChannelAdapter for Telegram webhooks.
+// Safe for concurrent use.
+type TelegramAdapter struct {
+	token          string
+	webhookBaseURL string
+	webhookSecret  string
+	client         *Client
+	logger         *slog.Logger
+
+	mu                  sync.RWMutex
+	webhookRegistered   bool
+}
+
+// NewTelegramAdapter constructs a TelegramAdapter from the given credentials.
+func NewTelegramAdapter(token, webhookBaseURL, webhookSecret string, logger *slog.Logger) *TelegramAdapter {
+	return &TelegramAdapter{
+		token:          token,
+		webhookBaseURL: webhookBaseURL,
+		webhookSecret:  webhookSecret,
+		client:         NewClient(logger),
+		logger:         logger,
+	}
+}
+
+// RegisterRoutes registers POST /webhook/telegram on the provided mux.
+// The webhook handler from webhook.go validates the secret token, deduplicates,
+// parses updates, and writes InboundMessages to incoming.
+func (a *TelegramAdapter) RegisterRoutes(mux *http.ServeMux, incoming chan<- gateway.InboundMessage) {
+	handler := NewWebhookHandler(a.webhookSecret, incoming, a.logger)
+	mux.Handle("POST /webhook/telegram", handler)
+}
+
+// Start registers the webhook URL with the Telegram Bot API.
+// Returns a non-nil error if Telegram responds with ok: false.
+// Blocks until ctx is cancelled after successful registration.
+func (a *TelegramAdapter) Start(ctx context.Context) error {
+	const component = "telegram.TelegramAdapter"
+
+	webhookURL := fmt.Sprintf("%s/webhook/telegram", a.webhookBaseURL)
+
+	a.logger.Info("registering Telegram webhook",
+		slog.String("component", component),
+		slog.String("webhook_url", webhookURL),
+	)
+
+	if err := a.client.SetWebhook(a.token, webhookURL, a.webhookSecret); err != nil {
+		a.logger.Error("failed to register Telegram webhook",
+			slog.String("component", component),
+			slog.String("error", err.Error()),
+		)
+		return fmt.Errorf("telegram adapter: Start: %w", err)
+	}
+
+	a.mu.Lock()
+	a.webhookRegistered = true
+	a.mu.Unlock()
+
+	a.logger.Info("Telegram webhook registered successfully",
+		slog.String("component", component),
+		slog.String("webhook_url", webhookURL),
+	)
+
+	<-ctx.Done()
+	return nil
+}
+
+// Send delivers a response to the specified senderID via the Telegram Bot API.
+// Logs a warning on send failure but does not return an error.
+func (a *TelegramAdapter) Send(ctx context.Context, senderID string, response gateway.Response) error {
+	return a.client.SendMessage(a.token, senderID, response.Text)
+}
+
+// ChannelType returns the stable identifier for this channel.
+func (a *TelegramAdapter) ChannelType() string {
+	return "telegram"
+}
+
+// Healthy reports whether the webhook was successfully registered.
+// Reads cached state; makes no network calls.
+func (a *TelegramAdapter) Healthy() bool {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
+	return a.webhookRegistered
+}
