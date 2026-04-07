@@ -60,7 +60,7 @@
 
 - [x] T015 [US1] Implement `AllowlistEntry` type and `Allowlist` struct with a `sync.RWMutex`-protected `Contains(senderID, channelType string) bool` lookup in `internal/gateway/allowlist.go`; load entries from `ChannelsConfig` at construction
 - [x] T016 [US1] Implement `Session` struct and in-memory `SessionStore` with a `sync.RWMutex`-protected map keyed by `(channelType, senderID)` → `Session` in `internal/gateway/session.go`; `GetOrCreate` assigns ID in format `<channelType>-<senderID>-<epoch>`
-- [ ] T017 [US1] Implement `UserProfile` type and `Resolver` in `internal/users/resolver.go` that reads `workspace/users/USER_<senderID>.md`; if no file exists for an allowlisted sender, log a structured warning and return a default `invited` profile with no permissions
+- [x] T017 [US1] Implement `UserProfile` type and `Resolver` in `internal/users/resolver.go` that reads `workspace/users/USER_<senderID>.md`; if no file exists for an allowlisted sender, log a structured warning and return a default `invited` profile with no permissions
 - [ ] T018 [US1] Implement Markdown file reader utility `ReadFile(path string) (string, error)` in `internal/workspace/loader.go`
 - [ ] T019 [US1] Implement gateway router in `internal/gateway/router.go`: `allowlist.Contains` check → `session.GetOrCreate` → `users.Resolve` → `AgentLoop.Dispatch` → `adapter.Send` pipeline; emit structured log lines with `user_id`, `session_id`, `component` for every step per FR-009
 

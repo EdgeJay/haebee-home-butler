@@ -1,6 +1,10 @@
 package gateway
 
-import "time"
+import (
+	"time"
+
+	"github.com/EdgeJay/haebee-home-butler/internal/users"
+)
 
 // MessageType identifies the kind of content in an InboundMessage.
 type MessageType string
@@ -8,14 +12,6 @@ type MessageType string
 const (
 	MessageTypeText        MessageType = "text"
 	MessageTypeUnsupported MessageType = "unsupported"
-)
-
-// UserRole represents the permission tier of an authenticated user.
-type UserRole string
-
-const (
-	UserRoleOwner   UserRole = "owner"
-	UserRoleInvited UserRole = "invited"
 )
 
 // InboundMessage represents a raw message received from a channel adapter
@@ -59,29 +55,10 @@ type AuthenticatedMessage struct {
 	SessionID string
 
 	// UserProfile is the resolved profile for the sender.
-	UserProfile UserProfile
+	UserProfile users.UserProfile
 
 	// AuthenticatedAt is the wall-clock time the auth check passed.
 	AuthenticatedAt time.Time
-}
-
-// UserProfile represents the identity and permission set of an authenticated user,
-// resolved from workspace/users/USER_<id>.md.
-type UserProfile struct {
-	// SenderID is the channel-native sender ID (must match the filename).
-	SenderID string
-
-	// DisplayName is the human name for the user.
-	DisplayName string
-
-	// Role is the user's permission tier.
-	Role UserRole
-
-	// Permissions is the explicit permission list declared in the profile file.
-	Permissions []string
-
-	// RawMarkdown is the full file contents, injected into agent context.
-	RawMarkdown string
 }
 
 // Response is the value returned by the agent loop after processing an
