@@ -73,7 +73,7 @@
 
 ### Gateway Wiring & Entry Point
 
-- [ ] T024 [US1] Implement `Gateway` struct with `New(cfg Config, logger *slog.Logger, loop AgentLoop) *Gateway`, `RegisterAdapter(a ChannelAdapter)`, and `Run(ctx context.Context) error` in `internal/gateway/gateway.go`; `Run` calls `RegisterRoutes` on each adapter, starts the HTTP server, then starts each adapter via `Start`
+- [x] T024 [US1] Implement `Gateway` struct with `New(cfg Config, logger *slog.Logger, loop AgentLoop) *Gateway`, `RegisterAdapter(a ChannelAdapter)`, and `Run(ctx context.Context) error` in `internal/gateway/gateway.go`; `Run` calls `RegisterRoutes` on each adapter, starts the HTTP server, then starts each adapter via `Start`
 - [ ] T025 [US1] Implement HTTP server setup in `internal/gateway/server.go`: create `http.ServeMux`, register `/health` and adapter routes, start `http.Server` with graceful shutdown on context cancellation
 - [ ] T026 [US1] Implement `cmd/haebee/main.go` entry point: load `runtime.yml` and `channels.yml` via config loader, validate, build logger, construct `TelegramAdapter` + `StubAgentLoop`, construct and `Run` the gateway; call `os.Exit(1)` with a structured log error on any startup failure
 
