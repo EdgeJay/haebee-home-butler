@@ -4,9 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
-	"net/http"
 	"sync"
-	"time"
 
 	"github.com/EdgeJay/haebee-home-butler/internal/config"
 	"github.com/EdgeJay/haebee-home-butler/internal/users"
@@ -27,13 +25,13 @@ type Config struct {
 
 // Gateway wires the HTTP server, channel adapters, and the authentication router together.
 type Gateway struct {
-	cfg      Config
-	logger   *slog.Logger
-	loop     AgentLoop
-	adapters map[string]ChannelAdapter // keyed by ChannelType()
-	mux      *http.ServeMux
-	incoming chan InboundMessage
-	router   *Router
+	cfg        Config
+	logger     *slog.Logger
+	loop       AgentLoop
+	adapters   map[string]ChannelAdapter // keyed by ChannelType()
+	httpServer *Server
+	incoming   chan InboundMessage
+	router     *Router
 }
 
 // New constructs a Gateway with the given configuration, logger, and agent loop.
@@ -44,14 +42,15 @@ func New(cfg Config, logger *slog.Logger, loop AgentLoop) *Gateway {
 	resolver := users.NewResolver(cfg.WorkspaceUsersDir, logger)
 	router := NewRouter(allowlist, sessions, resolver, loop, logger)
 
+	addr := fmt.Sprintf(":%d", cfg.Port)
 	return &Gateway{
-		cfg:      cfg,
-		logger:   logger,
-		loop:     loop,
-		adapters: make(map[string]ChannelAdapter),
-		mux:      http.NewServeMux(),
-		incoming: make(chan InboundMessage, 64),
-		router:   router,
+		cfg:        cfg,
+		logger:     logger,
+		loop:       loop,
+		adapters:   make(map[string]ChannelAdapter),
+		httpServer: newServer(addr, logger),
+		incoming:   make(chan InboundMessage, 64),
+		router:     router,
 	}
 }
 
@@ -61,35 +60,19 @@ func (g *Gateway) RegisterAdapter(a ChannelAdapter) {
 	g.adapters[a.ChannelType()] = a
 }
 
-// Run starts the gateway: registers adapter routes on the mux, starts the HTTP server,
-// and starts each adapter. It blocks until ctx is cancelled or a fatal error occurs.
-// Returns a non-nil error if the HTTP server or an adapter fails to start.
+// Run starts the gateway: registers adapter routes on the HTTP server, starts the
+// HTTP server, and starts each adapter. It blocks until ctx is cancelled or a fatal
+// error occurs. Returns a non-nil error if the HTTP server or an adapter fails to start.
 func (g *Gateway) Run(ctx context.Context) error {
 	const component = "gateway.Gateway"
 
-	// Register each adapter's HTTP routes on the shared mux.
+	// Register each adapter's HTTP routes on the shared server mux.
 	for _, a := range g.adapters {
-		a.RegisterRoutes(g.mux, g.incoming)
+		g.httpServer.registerAdapterRoutes(a, g.incoming)
 	}
 
-	// Build and start the HTTP server.
-	addr := fmt.Sprintf(":%d", g.cfg.Port)
-	srv := &http.Server{
-		Addr:    addr,
-		Handler: g.mux,
-	}
-
-	srvErrCh := make(chan error, 1)
-	go func() {
-		g.logger.Info("HTTP server starting",
-			slog.String("component", component),
-			slog.String("addr", addr),
-		)
-		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			srvErrCh <- err
-		}
-		close(srvErrCh)
-	}()
+	// Start the HTTP server; srvErrCh receives any unexpected listen error.
+	srvErrCh := g.httpServer.start()
 
 	// Start each adapter in its own goroutine.
 	var adapterWg sync.WaitGroup
@@ -150,14 +133,7 @@ func (g *Gateway) Run(ctx context.Context) error {
 	}
 
 	// Graceful HTTP server shutdown.
-	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	if err := srv.Shutdown(shutdownCtx); err != nil {
-		g.logger.Error("HTTP server shutdown error",
-			slog.String("component", component),
-			slog.String("error", err.Error()),
-		)
-	}
+	g.httpServer.shutdown()
 
 	adapterWg.Wait()
 	return runErr
