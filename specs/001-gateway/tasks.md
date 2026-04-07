@@ -68,8 +68,8 @@
 
 - [X] T020 [US1] Implement Telegram Bot API HTTP client in `internal/gateway/telegram/client.go`: `SetWebhook(token, webhookURL, secret string) error` and `SendMessage(token, chatID, text string) error`; use `net/http`; log a warning on non-2xx response; never log the bot token value
 - [X] T021 [US1] Implement webhook HTTP handler in `internal/gateway/telegram/webhook.go` for `POST /webhook/telegram`: (1) validate `X-Telegram-Bot-Api-Secret-Token` header → HTTP 401 + warn log on mismatch; (2) respond HTTP 200 immediately; (3) deduplicate by `update_id` via in-memory set; (4) parse Telegram Update JSON into `InboundMessage`; (5) write to `incoming chan<- InboundMessage`
-- [ ] T022 [US1] Implement `TelegramAdapter` struct in `internal/gateway/telegram/adapter.go` satisfying the `ChannelAdapter` interface: `RegisterRoutes` registers the webhook handler from T021; `Start` calls `client.SetWebhook` and fails fast with a non-nil error if Telegram responds `ok: false`; `Send` calls `client.SendMessage`; `Healthy` reads cached registration state without a network call
-- [ ] T023 [US1] Add compile-time interface enforcement `var _ gateway.ChannelAdapter = (*TelegramAdapter)(nil)` in `internal/gateway/telegram/adapter.go`
+- [x] T022 [US1] Implement `TelegramAdapter` struct in `internal/gateway/telegram/adapter.go` satisfying the `ChannelAdapter` interface: `RegisterRoutes` registers the webhook handler from T021; `Start` calls `client.SetWebhook` and fails fast with a non-nil error if Telegram responds `ok: false`; `Send` calls `client.SendMessage`; `Healthy` reads cached registration state without a network call
+- [x] T023 [US1] Add compile-time interface enforcement `var _ gateway.ChannelAdapter = (*TelegramAdapter)(nil)` in `internal/gateway/telegram/adapter.go`
 
 ### Gateway Wiring & Entry Point
 
