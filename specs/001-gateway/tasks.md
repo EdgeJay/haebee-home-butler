@@ -52,9 +52,9 @@
 
 ### Data Model & Interfaces
 
-- [ ] T012 [P] [US1] Define gateway entity types `InboundMessage`, `AuthenticatedMessage`, `Response`, and `MessageType` / `UserRole` enums in `internal/gateway/types.go` per data-model.md Entities section
-- [ ] T013 [P] [US1] Define the `ChannelAdapter` interface (`RegisterRoutes`, `Start`, `Send`, `ChannelType`, `Healthy`) in `internal/gateway/adapter.go` exactly as specified in `contracts/channel-adapter.md`
-- [ ] T014 [P] [US1] Define the `AgentLoop` interface and `StubAgentLoop` implementation (mutex-protected call recording, configurable `Response` and `Err` fields) in `internal/gateway/agentloop.go` per `contracts/agent-loop.md`; add compile-time enforcement `var _ AgentLoop = (*StubAgentLoop)(nil)`
+- [x] T012 [P] [US1] Define gateway entity types `InboundMessage`, `AuthenticatedMessage`, `Response`, and `MessageType` / `UserRole` enums in `internal/gateway/types.go` per data-model.md Entities section
+- [x] T013 [P] [US1] Define the `ChannelAdapter` interface (`RegisterRoutes`, `Start`, `Send`, `ChannelType`, `Healthy`) in `internal/gateway/adapter.go` exactly as specified in `contracts/channel-adapter.md`
+- [x] T014 [P] [US1] Define the `AgentLoop` interface and `StubAgentLoop` implementation (mutex-protected call recording, configurable `Response` and `Err` fields) in `internal/gateway/agentloop.go` per `contracts/agent-loop.md`; add compile-time enforcement `var _ AgentLoop = (*StubAgentLoop)(nil)`
 
 ### Core Gateway Infrastructure
 
