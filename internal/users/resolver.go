@@ -3,7 +3,8 @@ package users
 import (
 	"fmt"
 	"log/slog"
-	"os"
+
+	"github.com/EdgeJay/haebee-home-butler/internal/workspace"
 )
 
 // UserRole represents the permission tier of an authenticated user.
@@ -36,7 +37,7 @@ type UserProfile struct {
 // Resolver resolves a sender ID to a UserProfile by reading the workspace
 // users directory. It is safe for concurrent use.
 type Resolver struct {
-	logger      *slog.Logger
+	logger       *slog.Logger
 	workspaceDir string
 }
 
@@ -44,7 +45,7 @@ type Resolver struct {
 // (typically "workspace/users").
 func NewResolver(workspaceDir string, logger *slog.Logger) *Resolver {
 	return &Resolver{
-		logger:      logger,
+		logger:       logger,
 		workspaceDir: workspaceDir,
 	}
 }
@@ -55,7 +56,7 @@ func NewResolver(workspaceDir string, logger *slog.Logger) *Resolver {
 func (r *Resolver) Resolve(senderID string) UserProfile {
 	path := fmt.Sprintf("%s/USER_%s.md", r.workspaceDir, senderID)
 
-	data, err := os.ReadFile(path)
+	rawMarkdown, err := workspace.ReadFile(path)
 	if err != nil {
 		r.logger.Warn("user profile not found; using default invited profile",
 			slog.String("sender_id", senderID),
@@ -74,6 +75,6 @@ func (r *Resolver) Resolve(senderID string) UserProfile {
 		SenderID:    senderID,
 		Role:        UserRoleInvited,
 		Permissions: nil,
-		RawMarkdown: string(data),
+		RawMarkdown: rawMarkdown,
 	}
 }
