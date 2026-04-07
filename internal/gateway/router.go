@@ -1,0 +1,145 @@
+package gateway
+
+import (
+	"context"
+	"log/slog"
+	"time"
+
+	"github.com/EdgeJay/haebee-home-butler/internal/users"
+)
+
+// Router executes the authentication and dispatch pipeline for inbound messages.
+type Router struct {
+	allowlist *Allowlist
+	sessions  *SessionStore
+	resolver  *users.Resolver
+	loop      AgentLoop
+	logger    *slog.Logger
+}
+
+// NewRouter constructs a Router with the given dependencies.
+func NewRouter(
+	allowlist *Allowlist,
+	sessions *SessionStore,
+	resolver *users.Resolver,
+	loop AgentLoop,
+	logger *slog.Logger,
+) *Router {
+	return &Router{
+		allowlist: allowlist,
+		sessions:  sessions,
+		resolver:  resolver,
+		loop:      loop,
+		logger:    logger,
+	}
+}
+
+// Route processes a single InboundMessage through the authentication and dispatch pipeline:
+// allowlist check → session lookup → user profile resolution → agent dispatch → response send.
+// Structured log lines with user_id, session_id, and component are emitted at every step (FR-009).
+func (r *Router) Route(ctx context.Context, msg InboundMessage, adapter ChannelAdapter) {
+	const component = "gateway.Router"
+
+	r.logger.Info("inbound message received",
+		slog.String("component", component),
+		slog.String("user_id", msg.SenderID),
+		slog.String("channel_type", msg.ChannelType),
+		slog.String("message_id", msg.ID),
+		slog.String("message_type", string(msg.MessageType)),
+	)
+
+	// Step 1: Allowlist check.
+	if !r.allowlist.Contains(msg.SenderID, msg.ChannelType) {
+		r.logger.Warn("authentication failed: sender not in allowlist",
+			slog.String("component", component),
+			slog.String("user_id", msg.SenderID),
+			slog.String("channel_type", msg.ChannelType),
+		)
+		return
+	}
+
+	r.logger.Info("authentication passed",
+		slog.String("component", component),
+		slog.String("user_id", msg.SenderID),
+		slog.String("channel_type", msg.ChannelType),
+	)
+
+	// Step 2: Session lookup or creation.
+	session := r.sessions.GetOrCreate(msg.ChannelType, msg.SenderID)
+
+	r.logger.Info("session assigned",
+		slog.String("component", component),
+		slog.String("user_id", msg.SenderID),
+		slog.String("session_id", session.ID),
+	)
+
+	// Step 3: User profile resolution.
+	profile := r.resolver.Resolve(msg.SenderID)
+
+	r.logger.Info("user profile resolved",
+		slog.String("component", component),
+		slog.String("user_id", msg.SenderID),
+		slog.String("session_id", session.ID),
+		slog.String("role", string(profile.Role)),
+	)
+
+	// Step 4: Build the authenticated message and dispatch to the agent loop.
+	authMsg := AuthenticatedMessage{
+		InboundMessage:  msg,
+		SessionID:       session.ID,
+		UserProfile:     profile,
+		AuthenticatedAt: time.Now(),
+	}
+
+	r.logger.Info("dispatching to agent loop",
+		slog.String("component", component),
+		slog.String("user_id", msg.SenderID),
+		slog.String("session_id", session.ID),
+	)
+
+	response, err := r.loop.Dispatch(ctx, authMsg)
+	if err != nil {
+		r.logger.Error("agent loop dispatch failed",
+			slog.String("component", component),
+			slog.String("user_id", msg.SenderID),
+			slog.String("session_id", session.ID),
+			slog.String("error", err.Error()),
+		)
+		fallback := Response{
+			Text:      "Sorry, I encountered an error processing your message. Please try again.",
+			SessionID: session.ID,
+		}
+		if sendErr := adapter.Send(ctx, msg.SenderID, fallback); sendErr != nil {
+			r.logger.Error("failed to send fallback response",
+				slog.String("component", component),
+				slog.String("user_id", msg.SenderID),
+				slog.String("session_id", session.ID),
+				slog.String("error", sendErr.Error()),
+			)
+		}
+		return
+	}
+
+	r.logger.Info("agent loop response received",
+		slog.String("component", component),
+		slog.String("user_id", msg.SenderID),
+		slog.String("session_id", session.ID),
+	)
+
+	// Step 5: Send the response back via the adapter.
+	if err := adapter.Send(ctx, msg.SenderID, response); err != nil {
+		r.logger.Error("failed to send response",
+			slog.String("component", component),
+			slog.String("user_id", msg.SenderID),
+			slog.String("session_id", session.ID),
+			slog.String("error", err.Error()),
+		)
+		return
+	}
+
+	r.logger.Info("response sent",
+		slog.String("component", component),
+		slog.String("user_id", msg.SenderID),
+		slog.String("session_id", session.ID),
+	)
+}
