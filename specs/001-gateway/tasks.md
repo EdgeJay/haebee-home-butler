@@ -37,7 +37,7 @@
 - [x] T007 [P] Implement YAML loader with `go.yaml.in/yaml/v4` strict unmarshalling (`KnownFields(true)`) and `${ENV_VAR}` substitution that exits non-zero with a structured error if a referenced env var is unset, in `internal/config/loader.go`
 - [x] T008 [P] Implement struct-based config validator (non-empty required fields, valid log-level values, valid port range) in `internal/config/validator.go` with exit-on-failure semantics
 - [x] T009 Implement structured JSON logger with a secret-redacting `slog.Handler` wrapper in `internal/gateway/logger.go`; wrapper intercepts known secret key names and replaces values with `[REDACTED]` before passing to the underlying JSON handler
-- [ ] T010 [P] Write unit tests for config loader in `internal/config/loader_test.go`: env-var substitution, strict-field rejection of unknown keys, missing-required-var detection
+- [x] T010 [P] Write unit tests for config loader in `internal/config/loader_test.go`: env-var substitution, strict-field rejection of unknown keys, missing-required-var detection
 - [ ] T011 Create stub YAML configs: `config/providers.yml`, `config/tools.yml`, `config/services.yml` (empty/comment stubs for this feature)
 
 **Checkpoint**: Config loading, validation, and structured logging are solid — user story implementation can now begin.
