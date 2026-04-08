@@ -31,5 +31,22 @@ func (s *StubAgentLoop) Dispatch(ctx context.Context, msg AuthenticatedMessage) 
 	return s.Response, s.Err
 }
 
+// CallCount returns the number of times Dispatch has been called. Safe for concurrent use.
+func (s *StubAgentLoop) CallCount() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return len(s.Calls)
+}
+
+// FirstCall returns the first AuthenticatedMessage dispatched, and whether one exists.
+func (s *StubAgentLoop) FirstCall() (AuthenticatedMessage, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if len(s.Calls) == 0 {
+		return AuthenticatedMessage{}, false
+	}
+	return s.Calls[0], true
+}
+
 // compile-time enforcement that StubAgentLoop satisfies AgentLoop.
 var _ AgentLoop = (*StubAgentLoop)(nil)

@@ -83,7 +83,7 @@
 - [x] T028 [P] [US1] Write unit tests for `SessionStore` in `internal/gateway/session_test.go`: `GetOrCreate` returns existing session, creates new session with correct ID format, concurrent access under `go test -race`
 - [x] T029 [P] [US1] Write unit tests for user profile resolver in `internal/users/resolver_test.go`: file present returns profile, file absent returns default `invited` profile with warning log
 - [x] T030 [US1] Write integration test for `TelegramAdapter` in `internal/gateway/telegram/adapter_test.go` using `httptest.NewServer` to simulate both the Telegram Bot API (setWebhook, sendMessage) and the inbound webhook push; assert secret-token validation, deduplication, and `InboundMessage` channel output
-- [ ] T031 [US1] Write gateway integration test in `internal/gateway/gateway_test.go`: start gateway with `StubAgentLoop`, POST a simulated webhook with valid secret and allowlisted sender, assert `StubAgentLoop.Calls` has one entry and the fake Telegram API receives a `sendMessage` call
+- [x] T031 [US1] Write gateway integration test in `internal/gateway/gateway_test.go`: start gateway with `StubAgentLoop`, POST a simulated webhook with valid secret and allowlisted sender, assert `StubAgentLoop.Calls` has one entry and the fake Telegram API receives a `sendMessage` call
 
 **Checkpoint**: User Story 1 fully functional — authorised messages route end-to-end with the stub agent loop. Run `go test ./...` and follow quickstart.md steps 1–6 to validate.
 
