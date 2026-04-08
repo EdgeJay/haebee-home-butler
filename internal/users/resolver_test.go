@@ -1,9 +1,11 @@
 package users
 
 import (
+	"bytes"
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -102,6 +104,23 @@ func TestResolve_EmptyProfileFile(t *testing.T) {
 	}
 	if profile.Role != UserRoleInvited {
 		t.Errorf("Role: got %q, want %q", profile.Role, UserRoleInvited)
+	}
+}
+
+func TestResolve_ProfileNotFound_LogsWarning(t *testing.T) {
+	dir := t.TempDir()
+
+	var buf bytes.Buffer
+	logger := slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelWarn}))
+	r := NewResolver(dir, logger)
+	r.Resolve("ghost")
+
+	output := buf.String()
+	if !strings.Contains(strings.ToUpper(output), "WARN") {
+		t.Errorf("expected a WARN log entry, got: %s", output)
+	}
+	if !strings.Contains(output, "ghost") {
+		t.Errorf("expected sender_id in warning log, got: %s", output)
 	}
 }
 
