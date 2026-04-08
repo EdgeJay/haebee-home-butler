@@ -97,3 +97,9 @@ func (a *TelegramAdapter) Healthy() bool {
 	defer a.mu.RUnlock()
 	return a.webhookRegistered
 }
+
+// WithAPIBaseURL overrides the Telegram Bot API base URL used by the adapter's
+// HTTP client. Intended for use in tests to point the adapter at a fake server.
+func (a *TelegramAdapter) WithAPIBaseURL(url string) {
+	a.client.baseURL = url
+}
