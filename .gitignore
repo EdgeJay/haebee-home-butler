@@ -34,3 +34,6 @@ go.work.sum
 # Config files
 config/channels.yml
 config/runtime.yml
+
+# Temp folders
+tmp/
