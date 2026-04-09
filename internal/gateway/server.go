@@ -18,7 +18,7 @@ type Server struct {
 // newServer constructs a Server that will listen on addr.
 func newServer(addr string, logger *slog.Logger) *Server {
 	mux := http.NewServeMux()
-	return &Server{
+	svr := &Server{
 		mux: mux,
 		srv: &http.Server{
 			Addr:    addr,
@@ -26,6 +26,11 @@ func newServer(addr string, logger *slog.Logger) *Server {
 		},
 		logger: logger,
 	}
+	svr.registerHandler("GET /health", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte("{\"status\":\"ok\"}"))
+	}))
+	return svr
 }
 
 // registerAdapterRoutes calls RegisterRoutes on a to attach its HTTP handlers
