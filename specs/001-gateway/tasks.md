@@ -97,7 +97,7 @@
 
 ### Data Model
 
-- [ ] T032 [P] [US2] Define `PendingRequest` struct with `PendingState` enum (`pending`, `approved`, `rejected`) and an in-memory `PendingStore` with a `sync.RWMutex`-protected map in `internal/gateway/pending.go` per data-model.md PendingRequest entity
+- [x] T032 [P] [US2] Define `PendingRequest` struct with `PendingState` enum (`pending`, `approved`, `rejected`) and an in-memory `PendingStore` with a `sync.RWMutex`-protected map in `internal/gateway/pending.go` per data-model.md PendingRequest entity
 
 ### Implementation
 
