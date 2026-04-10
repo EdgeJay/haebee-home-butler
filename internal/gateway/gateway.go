@@ -72,6 +72,9 @@ func (g *Gateway) Run(ctx context.Context) error {
 		g.httpServer.registerAdapterRoutes(a, g.incoming)
 	}
 
+	// Register the /health endpoint (no auth required per health-api.md contract).
+	g.httpServer.registerHandler("GET /health", newHealthHandler(g.adapters))
+
 	// Start the HTTP server; srvErrCh receives any unexpected listen error.
 	srvErrCh := g.httpServer.start()
 
