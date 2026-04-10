@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"sync"
+	"time"
 
 	"github.com/EdgeJay/haebee-home-butler/internal/config"
 	"github.com/EdgeJay/haebee-home-butler/internal/users"
@@ -21,6 +22,16 @@ type Config struct {
 
 	// Channels holds the channel-specific configuration, including the allowlist.
 	Channels *config.ChannelsConfig
+
+	// ChannelsConfigPath is the filesystem path to channels.yml.
+	// When non-empty, the gateway starts an allowlist hot-reload watcher that
+	// polls this file on every ReloadInterval and swaps the in-memory allowlist
+	// when the file changes (FR-010, SC-006).
+	ChannelsConfigPath string
+
+	// ReloadInterval controls how often the allowlist watcher polls channels.yml.
+	// Values <= 0 fall back to the 10 s default inside WatchFile.
+	ReloadInterval time.Duration
 }
 
 // Gateway wires the HTTP server, channel adapters, and the authentication router together.
@@ -32,6 +43,7 @@ type Gateway struct {
 	httpServer *Server
 	incoming   chan InboundMessage
 	router     *Router
+	allowlist  *Allowlist
 }
 
 // New constructs a Gateway with the given configuration, logger, and agent loop.
@@ -52,6 +64,7 @@ func New(cfg Config, logger *slog.Logger, loop AgentLoop) *Gateway {
 		httpServer: newServer(addr, logger),
 		incoming:   make(chan InboundMessage, 64),
 		router:     router,
+		allowlist:  allowlist,
 	}
 }
 
@@ -74,6 +87,11 @@ func (g *Gateway) Run(ctx context.Context) error {
 
 	// Register the /health endpoint (no auth required per health-api.md contract).
 	g.httpServer.registerHandler("GET /health", newHealthHandler(g.adapters))
+
+	// Start the allowlist hot-reload watcher when a config path is provided (FR-010, SC-006).
+	if g.cfg.ChannelsConfigPath != "" {
+		g.allowlist.WatchFile(ctx, g.cfg.ChannelsConfigPath, g.cfg.ReloadInterval, g.logger)
+	}
 
 	// Start the HTTP server; srvErrCh receives any unexpected listen error.
 	srvErrCh := g.httpServer.start()
