@@ -11,6 +11,9 @@ import (
 // holdingReply is the message sent to an unauthenticated sender whose request is pending approval.
 const holdingReply = "Hey there stranger! Your request is being checked by my boss and pending approval. You will be notified once access is granted, so hang in there!"
 
+// unsupportedTypeNotice is the message sent when a sender's message type cannot be handled.
+const unsupportedTypeNotice = "Sorry, I can only handle text messages right now. Please send a text message and I'll be happy to help!"
+
 // Router executes the authentication and dispatch pipeline for inbound messages.
 type Router struct {
 	allowlist    *Allowlist
@@ -54,7 +57,27 @@ func (r *Router) Route(ctx context.Context, msg InboundMessage, adapter ChannelA
 		slog.String("message_type", string(msg.MessageType)),
 	)
 
-	// Step 1: Allowlist check.
+	// Step 1: Unsupported message type check (FR-012).
+	// Reject before allowlist check — no dispatch regardless of sender status.
+	if msg.MessageType == MessageTypeUnsupported {
+		r.logger.Warn("unsupported message type received",
+			slog.String("component", component),
+			slog.String("user_id", msg.SenderID),
+			slog.String("channel_type", msg.ChannelType),
+			slog.String("message_type", string(msg.MessageType)),
+		)
+		notice := Response{Text: unsupportedTypeNotice}
+		if err := adapter.Send(ctx, msg.SenderID, notice); err != nil {
+			r.logger.Error("failed to send unsupported-type notice",
+				slog.String("component", component),
+				slog.String("user_id", msg.SenderID),
+				slog.String("error", err.Error()),
+			)
+		}
+		return
+	}
+
+	// Step 2: Allowlist check.
 	if !r.allowlist.Contains(msg.SenderID, msg.ChannelType) {
 		r.logger.Warn("authentication failed: sender not in allowlist",
 			slog.String("component", component),

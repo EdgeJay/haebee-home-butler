@@ -44,16 +44,25 @@ var _ ChannelAdapter = (*stubAdapter)(nil)
 
 // helpers
 
-func newTestRouter(t *testing.T, entries []config.AllowlistEntry, loop AgentLoop) *Router {
+// newTestRouterWithStore builds a Router and returns it together with its PendingStore so
+// tests can inspect pending-sender state after routing.
+func newTestRouterWithStore(t *testing.T, entries []config.AllowlistEntry, loop AgentLoop) (*Router, *PendingStore) {
 	t.Helper()
 	cfg := &config.ChannelsConfig{
 		Telegram: config.TelegramConfig{Allowlist: entries},
 	}
 	allowlist := NewAllowlist(cfg)
 	sessions := NewSessionStore()
+	pendingStore := NewPendingStore()
 	resolver := users.NewResolver(t.TempDir(), slog.New(slog.NewTextHandler(io.Discard, nil)))
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	return NewRouter(allowlist, sessions, resolver, loop, NewPendingStore(), logger)
+	return NewRouter(allowlist, sessions, resolver, loop, pendingStore, logger), pendingStore
+}
+
+func newTestRouter(t *testing.T, entries []config.AllowlistEntry, loop AgentLoop) *Router {
+	t.Helper()
+	r, _ := newTestRouterWithStore(t, entries, loop)
+	return r
 }
 
 func newInboundMsg(senderID, channelType string) InboundMessage {
@@ -70,14 +79,17 @@ func newInboundMsg(senderID, channelType string) InboundMessage {
 
 func TestRouter_Route_AllowlistMiss_HoldingReplyNoDispatch(t *testing.T) {
 	loop := &StubAgentLoop{}
-	router := newTestRouter(t, nil, loop) // empty allowlist
+	router, pendingStore := newTestRouterWithStore(t, nil, loop) // empty allowlist
 	adapter := &stubAdapter{channel: "telegram"}
 
 	router.Route(context.Background(), newInboundMsg("unknown", "telegram"), adapter)
 
+	// No dispatch to agent loop.
 	if len(loop.Calls) != 0 {
 		t.Errorf("Dispatch must not be called for unlisted sender: got %d call(s)", len(loop.Calls))
 	}
+
+	// Holding reply sent to the unknown sender.
 	if len(adapter.sent) != 1 {
 		t.Fatalf("expected 1 holding-reply Send call for unlisted sender, got %d", len(adapter.sent))
 	}
@@ -86,6 +98,186 @@ func TestRouter_Route_AllowlistMiss_HoldingReplyNoDispatch(t *testing.T) {
 	}
 	if adapter.sent[0].response.Text == "" {
 		t.Error("holding reply text must not be empty")
+	}
+
+	// PendingStore has an entry for the sender.
+	entry, ok := pendingStore.Get("telegram", "unknown")
+	if !ok {
+		t.Fatal("PendingStore must have an entry for the unlisted sender after first contact")
+	}
+	if entry.MessageCount != 1 {
+		t.Errorf("MessageCount: want 1, got %d", entry.MessageCount)
+	}
+	if entry.State != PendingStatePending {
+		t.Errorf("State: want %q, got %q", PendingStatePending, entry.State)
+	}
+}
+
+// TestRouter_Route_PendingMessageCount_Incremented verifies that MessageCount rises on every
+// subsequent message from a pending sender, dispatch is still skipped, and only one holding
+// reply is sent per call (owner is not re-notified after first contact).
+func TestRouter_Route_PendingMessageCount_Incremented(t *testing.T) {
+	loop := &StubAgentLoop{}
+	router, pendingStore := newTestRouterWithStore(t, nil, loop)
+	adapter := &stubAdapter{channel: "telegram"}
+
+	router.Route(context.Background(), newInboundMsg("stranger", "telegram"), adapter) // first
+	router.Route(context.Background(), newInboundMsg("stranger", "telegram"), adapter) // second
+	router.Route(context.Background(), newInboundMsg("stranger", "telegram"), adapter) // third
+
+	if len(loop.Calls) != 0 {
+		t.Errorf("Dispatch must never be called for pending sender: got %d call(s)", len(loop.Calls))
+	}
+
+	entry, ok := pendingStore.Get("telegram", "stranger")
+	if !ok {
+		t.Fatal("PendingStore must have an entry for the sender")
+	}
+	if entry.MessageCount != 3 {
+		t.Errorf("MessageCount: want 3 after three messages, got %d", entry.MessageCount)
+	}
+
+	// Three holding replies sent (one per call), none to an owner (no owner in allowlist).
+	if len(adapter.sent) != 3 {
+		t.Errorf("expected 3 holding-reply sends (one per message), got %d", len(adapter.sent))
+	}
+	for i, s := range adapter.sent {
+		if s.senderID != "stranger" {
+			t.Errorf("sent[%d].senderID: want %q, got %q", i, "stranger", s.senderID)
+		}
+	}
+}
+
+// TestRouter_Route_OwnerNotifiedOnFirstContact verifies that the owner receives exactly one
+// notification when an unknown sender contacts the gateway for the first time.
+func TestRouter_Route_OwnerNotifiedOnFirstContact(t *testing.T) {
+	loop := &StubAgentLoop{}
+	entries := []config.AllowlistEntry{
+		{SenderID: "owner1", ChannelType: "telegram", Label: "owner"},
+	}
+	router, _ := newTestRouterWithStore(t, entries, loop)
+	adapter := &stubAdapter{channel: "telegram"}
+
+	msg := newInboundMsg("stranger", "telegram")
+	msg.SenderName = "Bob"
+	router.Route(context.Background(), msg, adapter)
+
+	// Expect two sends: holding reply to stranger, notification to owner.
+	if len(adapter.sent) != 2 {
+		t.Fatalf("expected 2 sends (holding reply + owner notification), got %d", len(adapter.sent))
+	}
+
+	var ownerSend *stubSentCall
+	for i := range adapter.sent {
+		if adapter.sent[i].senderID == "owner1" {
+			ownerSend = &adapter.sent[i]
+			break
+		}
+	}
+	if ownerSend == nil {
+		t.Fatal("owner must receive a notification on first contact from an unknown sender")
+	}
+	if ownerSend.response.Text == "" {
+		t.Error("owner notification text must not be empty")
+	}
+
+	// The agent loop must not be called.
+	if len(loop.Calls) != 0 {
+		t.Errorf("Dispatch must not be called: got %d call(s)", len(loop.Calls))
+	}
+}
+
+// TestRouter_Route_OwnerNotNotifiedOnSubsequentContact verifies that the owner is notified
+// only once — on the very first message from a pending sender — and not on repeat messages.
+func TestRouter_Route_OwnerNotNotifiedOnSubsequentContact(t *testing.T) {
+	loop := &StubAgentLoop{}
+	entries := []config.AllowlistEntry{
+		{SenderID: "owner1", ChannelType: "telegram", Label: "owner"},
+	}
+	router, _ := newTestRouterWithStore(t, entries, loop)
+	adapter := &stubAdapter{channel: "telegram"}
+
+	router.Route(context.Background(), newInboundMsg("stranger", "telegram"), adapter) // first — owner notified
+	adapter.mu.Lock()
+	firstCount := len(adapter.sent)
+	adapter.mu.Unlock()
+
+	router.Route(context.Background(), newInboundMsg("stranger", "telegram"), adapter) // second
+	router.Route(context.Background(), newInboundMsg("stranger", "telegram"), adapter) // third
+
+	adapter.mu.Lock()
+	totalCount := len(adapter.sent)
+	adapter.mu.Unlock()
+
+	// First contact: 2 sends (holding reply + owner notice).
+	if firstCount != 2 {
+		t.Errorf("first contact: expected 2 sends, got %d", firstCount)
+	}
+	// Subsequent contacts: 1 holding reply each, no owner notice — total 2 + 2 = 4.
+	if totalCount != 4 {
+		t.Errorf("total sends after 3 contacts: expected 4, got %d", totalCount)
+	}
+	// Verify owner only received 1 send total.
+	ownerSends := 0
+	for _, s := range adapter.sent {
+		if s.senderID == "owner1" {
+			ownerSends++
+		}
+	}
+	if ownerSends != 1 {
+		t.Errorf("owner notification count: want 1, got %d", ownerSends)
+	}
+}
+
+// TestRouter_Route_UnsupportedType_NoticeSent_NoDispatch verifies that an unsupported message
+// type from an allowlisted sender gets a notice but is never dispatched to the agent loop.
+func TestRouter_Route_UnsupportedType_NoticeSent_NoDispatch(t *testing.T) {
+	loop := &StubAgentLoop{}
+	entries := []config.AllowlistEntry{
+		{SenderID: "user1", ChannelType: "telegram"},
+	}
+	router := newTestRouter(t, entries, loop)
+	adapter := &stubAdapter{channel: "telegram"}
+
+	msg := newInboundMsg("user1", "telegram")
+	msg.MessageType = MessageTypeUnsupported
+	router.Route(context.Background(), msg, adapter)
+
+	if len(loop.Calls) != 0 {
+		t.Errorf("Dispatch must not be called for unsupported message type: got %d call(s)", len(loop.Calls))
+	}
+	if len(adapter.sent) != 1 {
+		t.Fatalf("expected 1 unsupported-type notice Send, got %d", len(adapter.sent))
+	}
+	if adapter.sent[0].senderID != "user1" {
+		t.Errorf("notice senderID: want %q, got %q", "user1", adapter.sent[0].senderID)
+	}
+	if adapter.sent[0].response.Text == "" {
+		t.Error("unsupported-type notice text must not be empty")
+	}
+}
+
+// TestRouter_Route_UnsupportedType_NonAllowlisted_NoticeSent_NoDispatch verifies the same
+// guarantee for a sender who is not in the allowlist.
+func TestRouter_Route_UnsupportedType_NonAllowlisted_NoticeSent_NoDispatch(t *testing.T) {
+	loop := &StubAgentLoop{}
+	router := newTestRouter(t, nil, loop) // empty allowlist
+	adapter := &stubAdapter{channel: "telegram"}
+
+	msg := newInboundMsg("stranger", "telegram")
+	msg.MessageType = MessageTypeUnsupported
+	router.Route(context.Background(), msg, adapter)
+
+	if len(loop.Calls) != 0 {
+		t.Errorf("Dispatch must not be called: got %d call(s)", len(loop.Calls))
+	}
+	// Unsupported-type check fires before allowlist check, so only the type notice is sent —
+	// no holding reply.
+	if len(adapter.sent) != 1 {
+		t.Fatalf("expected 1 unsupported-type notice Send, got %d", len(adapter.sent))
+	}
+	if adapter.sent[0].response.Text == "" {
+		t.Error("unsupported-type notice text must not be empty")
 	}
 }
 
