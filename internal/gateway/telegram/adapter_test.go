@@ -16,11 +16,6 @@ import (
 	"github.com/EdgeJay/haebee-home-butler/internal/gateway"
 )
 
-const (
-	testToken         = "test-bot-token"
-	testWebhookSecret = "my-secret"
-)
-
 // fakeBotAPI creates an httptest.Server that mimics the Telegram Bot API.
 // It tracks how many times each endpoint was called via atomic counters.
 func fakeBotAPI(t *testing.T, token string) (srv *httptest.Server, setWebhookCalls, sendMessageCalls *atomic.Int32) {
