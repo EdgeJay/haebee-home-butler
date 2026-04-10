@@ -63,7 +63,7 @@ func (r *Router) Route(ctx context.Context, msg InboundMessage, adapter ChannelA
 		)
 
 		// Track the pending sender and send a holding reply; never dispatch to the agent loop.
-		r.pendingStore.Upsert(msg.ChannelType, msg.SenderID, msg.SenderName)
+		entry, isNew := r.pendingStore.Upsert(msg.ChannelType, msg.SenderID, msg.SenderName)
 
 		reply := Response{Text: holdingReply}
 		if err := adapter.Send(ctx, msg.SenderID, reply); err != nil {
@@ -73,6 +73,32 @@ func (r *Router) Route(ctx context.Context, msg InboundMessage, adapter ChannelA
 				slog.String("channel_type", msg.ChannelType),
 				slog.String("error", err.Error()),
 			)
+		}
+
+		// On first contact only, notify the owner.
+		if isNew {
+			if owner, ok := r.allowlist.Owner(); ok {
+				senderName := entry.SenderName
+				if senderName == "" {
+					senderName = entry.SenderID
+				}
+				ownerNotice := Response{
+					Text: "New access request: " + senderName + " (" + entry.SenderID + ") via " + entry.ChannelType + " is waiting for approval.",
+				}
+				if err := adapter.Send(ctx, owner.SenderID, ownerNotice); err != nil {
+					r.logger.Error("failed to send owner notification",
+						slog.String("component", component),
+						slog.String("owner_id", owner.SenderID),
+						slog.String("pending_user_id", msg.SenderID),
+						slog.String("error", err.Error()),
+					)
+				}
+			} else {
+				r.logger.Warn("no owner entry found in allowlist; skipping owner notification",
+					slog.String("component", component),
+					slog.String("user_id", msg.SenderID),
+				)
+			}
 		}
 		return
 	}
