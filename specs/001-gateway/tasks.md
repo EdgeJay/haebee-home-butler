@@ -141,7 +141,7 @@
 
 **Purpose**: Hot-reload, reconnection, Docker packaging, and edge case hardening across all stories.
 
-- [ ] T045 Implement allowlist hot-reload watcher in `internal/gateway/allowlist.go`: background goroutine with a ticker at the `ConfigReloadInterval` from `runtime.yml` (default 10s), SHA-256 checksum of `channels.yml` to detect changes, atomic `sync.RWMutex` swap of the in-memory allowlist on change (satisfies FR-010, SC-006)
+- [x] T045 Implement allowlist hot-reload watcher in `internal/gateway/allowlist.go`: background goroutine with a ticker at the `ConfigReloadInterval` from `runtime.yml` (default 10s), SHA-256 checksum of `channels.yml` to detect changes, atomic `sync.RWMutex` swap of the in-memory allowlist on change (satisfies FR-010, SC-006)
 - [ ] T046 [P] Implement exponential backoff reconnection in `internal/gateway/telegram/adapter.go`: if `setWebhook` fails after successful startup, retry with backoff (initial 1s, max 60s) until `ctx` is cancelled; log each attempt with attempt count and backoff duration (satisfies FR-013, SC-007)
 - [ ] T047 [P] Write `Dockerfile`: multi-stage build `golang:1.26-alpine` builder → `scratch` runtime; `CGO_ENABLED=0` for a static binary; copy CA certificates from builder; create and use a non-root user (`uid=1000`) per research.md §7; target `linux/amd64` and `linux/arm64`
 - [ ] T048 [P] Write `docker-compose.yml`: `butler` service (non-root user, healthcheck, no host-port exposure in production) + `cloudflared` sidecar (`cloudflare/cloudflared:latest`, `tunnel --no-autoupdate run`, `TUNNEL_TOKEN: "${CLOUDFLARE_TUNNEL_TOKEN}"`, `depends_on: butler`) on a shared `internal` network per research.md §9
