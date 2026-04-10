@@ -107,9 +107,9 @@
 
 ### Tests
 
-- [ ] T036 [P] [US2] Write unit test for the router's auth-failure path in `internal/gateway/gateway_test.go`: pending sender receives holding reply, `StubAgentLoop.Calls` is empty, `PendingStore` entry exists
-- [ ] T037 [P] [US2] Write unit test for subsequent messages from a pending sender in `internal/gateway/gateway_test.go`: `MessageCount` incremented on each message, still no dispatch, owner not re-notified
-- [ ] T038 [P] [US2] Write unit test for unsupported message type in `internal/gateway/gateway_test.go`: sender receives unsupported-type notice, no dispatch even for allowlisted sender
+- [x] T036 [P] [US2] Write unit test for the router's auth-failure path in `internal/gateway/gateway_test.go`: pending sender receives holding reply, `StubAgentLoop.Calls` is empty, `PendingStore` entry exists
+- [x] T037 [P] [US2] Write unit test for subsequent messages from a pending sender in `internal/gateway/gateway_test.go`: `MessageCount` incremented on each message, still no dispatch, owner not re-notified
+- [x] T038 [P] [US2] Write unit test for unsupported message type in `internal/gateway/gateway_test.go`: sender receives unsupported-type notice, no dispatch even for allowlisted sender
 
 **Checkpoint**: User Stories 1 AND 2 independently functional. All unauthenticated paths are blocked and verified.
 
