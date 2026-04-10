@@ -39,8 +39,9 @@ type Gateway struct {
 func New(cfg Config, logger *slog.Logger, loop AgentLoop) *Gateway {
 	allowlist := NewAllowlist(cfg.Channels)
 	sessions := NewSessionStore()
+	pendingStore := NewPendingStore()
 	resolver := users.NewResolver(cfg.WorkspaceUsersDir, logger)
-	router := NewRouter(allowlist, sessions, resolver, loop, logger)
+	router := NewRouter(allowlist, sessions, resolver, loop, pendingStore, logger)
 
 	addr := fmt.Sprintf(":%d", cfg.Port)
 	return &Gateway{

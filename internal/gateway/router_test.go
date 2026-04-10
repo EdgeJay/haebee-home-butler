@@ -53,7 +53,7 @@ func newTestRouter(t *testing.T, entries []config.AllowlistEntry, loop AgentLoop
 	sessions := NewSessionStore()
 	resolver := users.NewResolver(t.TempDir(), slog.New(slog.NewTextHandler(io.Discard, nil)))
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	return NewRouter(allowlist, sessions, resolver, loop, logger)
+	return NewRouter(allowlist, sessions, resolver, loop, NewPendingStore(), logger)
 }
 
 func newInboundMsg(senderID, channelType string) InboundMessage {
@@ -68,7 +68,7 @@ func newInboundMsg(senderID, channelType string) InboundMessage {
 
 // --- Tests ---
 
-func TestRouter_Route_AllowlistMiss_NoDispatchNoSend(t *testing.T) {
+func TestRouter_Route_AllowlistMiss_HoldingReplyNoDispatch(t *testing.T) {
 	loop := &StubAgentLoop{}
 	router := newTestRouter(t, nil, loop) // empty allowlist
 	adapter := &stubAdapter{channel: "telegram"}
@@ -78,8 +78,14 @@ func TestRouter_Route_AllowlistMiss_NoDispatchNoSend(t *testing.T) {
 	if len(loop.Calls) != 0 {
 		t.Errorf("Dispatch must not be called for unlisted sender: got %d call(s)", len(loop.Calls))
 	}
-	if len(adapter.sent) != 0 {
-		t.Errorf("Send must not be called for unlisted sender: got %d call(s)", len(adapter.sent))
+	if len(adapter.sent) != 1 {
+		t.Fatalf("expected 1 holding-reply Send call for unlisted sender, got %d", len(adapter.sent))
+	}
+	if adapter.sent[0].senderID != "unknown" {
+		t.Errorf("holding reply senderID: want %q, got %q", "unknown", adapter.sent[0].senderID)
+	}
+	if adapter.sent[0].response.Text == "" {
+		t.Error("holding reply text must not be empty")
 	}
 }
 

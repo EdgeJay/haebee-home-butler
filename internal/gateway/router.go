@@ -8,13 +8,17 @@ import (
 	"github.com/EdgeJay/haebee-home-butler/internal/users"
 )
 
+// holdingReply is the message sent to an unauthenticated sender whose request is pending approval.
+const holdingReply = "Hey there stranger! Your request is being checked by my boss and pending approval. You will be notified once access is granted, so hang in there!"
+
 // Router executes the authentication and dispatch pipeline for inbound messages.
 type Router struct {
-	allowlist *Allowlist
-	sessions  *SessionStore
-	resolver  *users.Resolver
-	loop      AgentLoop
-	logger    *slog.Logger
+	allowlist    *Allowlist
+	sessions     *SessionStore
+	resolver     *users.Resolver
+	loop         AgentLoop
+	pendingStore *PendingStore
+	logger       *slog.Logger
 }
 
 // NewRouter constructs a Router with the given dependencies.
@@ -23,14 +27,16 @@ func NewRouter(
 	sessions *SessionStore,
 	resolver *users.Resolver,
 	loop AgentLoop,
+	pendingStore *PendingStore,
 	logger *slog.Logger,
 ) *Router {
 	return &Router{
-		allowlist: allowlist,
-		sessions:  sessions,
-		resolver:  resolver,
-		loop:      loop,
-		logger:    logger,
+		allowlist:    allowlist,
+		sessions:     sessions,
+		resolver:     resolver,
+		loop:         loop,
+		pendingStore: pendingStore,
+		logger:       logger,
 	}
 }
 
@@ -55,6 +61,19 @@ func (r *Router) Route(ctx context.Context, msg InboundMessage, adapter ChannelA
 			slog.String("user_id", msg.SenderID),
 			slog.String("channel_type", msg.ChannelType),
 		)
+
+		// Track the pending sender and send a holding reply; never dispatch to the agent loop.
+		r.pendingStore.Upsert(msg.ChannelType, msg.SenderID, msg.SenderName)
+
+		reply := Response{Text: holdingReply}
+		if err := adapter.Send(ctx, msg.SenderID, reply); err != nil {
+			r.logger.Error("failed to send holding reply to pending sender",
+				slog.String("component", component),
+				slog.String("user_id", msg.SenderID),
+				slog.String("channel_type", msg.ChannelType),
+				slog.String("error", err.Error()),
+			)
+		}
 		return
 	}
 

@@ -101,7 +101,7 @@
 
 ### Implementation
 
-- [ ] T033 [US2] Extend the gateway router in `internal/gateway/router.go` to handle the allowlist-miss path: check/upsert `PendingStore` entry, increment `MessageCount`, call `adapter.Send` with a holding reply to the unknown sender, log auth failure with `user_id` and `channel_type`; do not call `AgentLoop.Dispatch`
+- [x] T033 [US2] Extend the gateway router in `internal/gateway/router.go` to handle the allowlist-miss path: check/upsert `PendingStore` entry, increment `MessageCount`, call `adapter.Send` with a holding reply to the unknown sender, log auth failure with `user_id` and `channel_type`; do not call `AgentLoop.Dispatch`
 - [ ] T034 [US2] Implement owner notification in `internal/gateway/router.go`: on first contact from a pending sender (`MessageCount == 1`), call `adapter.Send` to deliver a notification to the owner's `SenderID` (identify owner as the `AllowlistEntry` with `label: "owner"`)
 - [ ] T035 [US2] Handle unsupported message types (FR-012) in `internal/gateway/router.go`: if `InboundMessage.MessageType == unsupported`, call `adapter.Send` with an unsupported-type notice and log the event; do not call `AgentLoop.Dispatch` regardless of allowlist status
 
