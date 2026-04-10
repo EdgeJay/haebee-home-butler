@@ -6,12 +6,14 @@ import (
 	"log/slog"
 	"net/http"
 	"sync"
+	"time"
 
 	"github.com/EdgeJay/haebee-home-butler/internal/gateway"
 )
 
-// Compile-time interface enforcement — T023 will add this explicitly.
+// Compile-time interface enforcement.
 var _ gateway.ChannelAdapter = (*TelegramAdapter)(nil)
+var _ gateway.HealthDetailer = (*TelegramAdapter)(nil)
 
 // TelegramAdapter implements gateway.ChannelAdapter for Telegram webhooks.
 // Safe for concurrent use.
@@ -22,8 +24,9 @@ type TelegramAdapter struct {
 	client         *Client
 	logger         *slog.Logger
 
-	mu                sync.RWMutex
-	webhookRegistered bool
+	mu                   sync.RWMutex
+	webhookRegistered    bool
+	webhookRegisteredAt  time.Time
 }
 
 // NewTelegramAdapter constructs a TelegramAdapter from the given credentials.
@@ -68,6 +71,7 @@ func (a *TelegramAdapter) Start(ctx context.Context) error {
 
 	a.mu.Lock()
 	a.webhookRegistered = true
+	a.webhookRegisteredAt = time.Now()
 	a.mu.Unlock()
 
 	a.logger.Info("Telegram webhook registered successfully",
@@ -96,6 +100,21 @@ func (a *TelegramAdapter) Healthy() bool {
 	a.mu.RLock()
 	defer a.mu.RUnlock()
 	return a.webhookRegistered
+}
+
+// HealthDetail implements gateway.HealthDetailer. Returns the webhook registration
+// timestamp when healthy, or an error description when unhealthy.
+// Reads cached state; makes no network calls.
+func (a *TelegramAdapter) HealthDetail() gateway.AdapterHealthDetail {
+	a.mu.RLock()
+	registered := a.webhookRegistered
+	registeredAt := a.webhookRegisteredAt
+	a.mu.RUnlock()
+
+	if registered {
+		return gateway.AdapterHealthDetail{RegisteredAt: registeredAt}
+	}
+	return gateway.AdapterHealthDetail{Err: "webhook not registered with Telegram"}
 }
 
 // WithAPIBaseURL overrides the Telegram Bot API base URL used by the adapter's
