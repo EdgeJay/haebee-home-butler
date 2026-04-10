@@ -22,8 +22,8 @@ type TelegramAdapter struct {
 	client         *Client
 	logger         *slog.Logger
 
-	mu                  sync.RWMutex
-	webhookRegistered   bool
+	mu                sync.RWMutex
+	webhookRegistered bool
 }
 
 // NewTelegramAdapter constructs a TelegramAdapter from the given credentials.
