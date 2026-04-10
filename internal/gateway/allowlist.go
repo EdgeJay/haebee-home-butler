@@ -42,3 +42,15 @@ func (al *Allowlist) Contains(senderID, channelType string) bool {
 	_, ok := al.entries[channelType+":"+senderID]
 	return ok
 }
+
+// Owner returns the allowlist entry whose Label is "owner", if one exists.
+func (al *Allowlist) Owner() (AllowlistEntry, bool) {
+	al.mu.RLock()
+	defer al.mu.RUnlock()
+	for _, e := range al.entries {
+		if e.Label == "owner" {
+			return e, true
+		}
+	}
+	return AllowlistEntry{}, false
+}
