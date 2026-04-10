@@ -126,7 +126,7 @@
 - [x] T039 [US3] Implement `GET /health` handler in `internal/gateway/health.go`: iterate registered adapters, call `adapter.Healthy()` for each, build JSON response per `contracts/health-api.md` schema (`status`, `timestamp`, `services.<name>.status`, `webhook_registered`, optional `webhook_registered_at` and `error`)
 - [x] T040 [US3] Register `/health` route on the gateway mux in `internal/gateway/server.go` (no authentication required per health-api.md)
 - [x] T041 [US3] Add `webhookRegisteredAt time.Time` field to `TelegramAdapter` health state in `internal/gateway/telegram/adapter.go`: set on successful `setWebhook` response; included in `Healthy()` cached state; surface in health response via a `HealthDetail()` method or exported fields
-- [ ] T042 [US3] Add Docker Compose `healthcheck` directive to the `butler` service in `docker-compose.yml` per `contracts/health-api.md` (`wget -qO- http://localhost:8080/health`, interval 30s, timeout 5s, retries 3, start_period 10s)
+- [x] T042 [US3] Add Docker Compose `healthcheck` directive to the `butler` service in `docker-compose.yml` per `contracts/health-api.md` (`wget -qO- http://localhost:8080/health`, interval 30s, timeout 5s, retries 3, start_period 10s)
 
 ### Tests
 
