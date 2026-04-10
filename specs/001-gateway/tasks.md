@@ -130,8 +130,8 @@
 
 ### Tests
 
-- [ ] T043 [P] [US3] Write unit tests for the `/health` handler in `internal/gateway/health_test.go`: all-healthy response returns `status: "ok"` with `webhook_registered: true`; degraded response when adapter `Healthy()` returns false returns `status: "degraded"` with `status: "error"` for that service
-- [ ] T044 [P] [US3] Write unit test confirming `/health` handler completes without blocking: stub adapter `Healthy()` returns immediately; assert handler returns before a 200ms deadline
+- [x] T043 [P] [US3] Write unit tests for the `/health` handler in `internal/gateway/health_test.go`: all-healthy response returns `status: "ok"` with `webhook_registered: true`; degraded response when adapter `Healthy()` returns false returns `status: "degraded"` with `status: "error"` for that service
+- [x] T044 [P] [US3] Write unit test confirming `/health` handler completes without blocking: stub adapter `Healthy()` returns immediately; assert handler returns before a 200ms deadline
 
 **Checkpoint**: All three user stories independently functional. Health endpoint operational for Docker monitoring.
 
