@@ -5,7 +5,9 @@ FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS builder
 
 # CA certificates are required by the runtime image for outbound HTTPS calls
 # (Telegram Bot API).  Install them here so we can copy the bundle later.
-RUN apk add --no-cache ca-certificates
+# busybox-static provides a statically-linked BusyBox binary; we copy it as
+# /usr/bin/wget so the Docker Compose healthcheck can run wget inside scratch.
+RUN apk add --no-cache ca-certificates busybox-static
 
 # Create the non-root user that will own the process in the runtime image.
 # The /etc/passwd and /etc/group entries are copied to the scratch image below.
@@ -37,6 +39,10 @@ COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 # User/group database so the non-root USER directive resolves correctly.
 COPY --from=builder /etc/passwd /etc/passwd
 COPY --from=builder /etc/group /etc/group
+
+# Static wget (BusyBox) for the Docker Compose healthcheck.
+# BusyBox dispatches by argv[0], so naming the file "wget" runs the wget applet.
+COPY --from=builder /bin/busybox.static /usr/bin/wget
 
 # Static binary.
 COPY --from=builder /build/haebee /app/haebee
