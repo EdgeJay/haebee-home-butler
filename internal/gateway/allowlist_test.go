@@ -18,7 +18,7 @@ import (
 func writeChannelsYAML(t *testing.T, dir string, entries [][3]string) string {
 	t.Helper()
 	path := filepath.Join(dir, "channels.yml")
-	content := "telegram:\n  token: tok\n  webhook_base_url: http://example.com\n  webhook_secret: sec\n  allowlist:\n"
+	content := "telegram:\n  token: tok\n  webhook_base_url: http://example.com\n  allowlist:\n"
 	for _, e := range entries {
 		content += "    - sender_id: \"" + e[0] + "\"\n"
 		content += "      channel_type: " + e[1] + "\n"

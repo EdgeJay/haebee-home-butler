@@ -150,7 +150,7 @@ handler before being converted into an `InboundMessage`.
 | Field | Type | Description |
 |-------|------|-------------|
 | `UpdateID` | int64 | Telegram's globally unique update identifier. Used to detect duplicate deliveries. |
-| `SecretToken` | string | Value of the `X-Telegram-Bot-Api-Secret-Token` header. Must match `${TELEGRAM_WEBHOOK_SECRET}` or the request is rejected with HTTP 401. |
+| `SecretToken` | string | Value of the `X-Telegram-Bot-Api-Secret-Token` header. Must match 32-characters long random alphanumeric string generated at launch of butler, or the request is rejected with HTTP 401. |
 | `RawBody` | []byte | Full JSON body as received. Preserved for logging before parsing. |
 | `ParsedUpdate` | TelegramUpdate | Typed representation of the Telegram Update object (message, sender, text). |
 
@@ -172,7 +172,6 @@ ChannelsConfig
 │   ├── WebhookBaseURL  string   (env-var ref: "${TELEGRAM_WEBHOOK_BASE_URL}")
 │   │                            Full base URL of the Cloudflare Tunnel endpoint,
 │   │                            e.g. "https://haebee.example.com"
-│   ├── WebhookSecret   string   (env-var ref: "${TELEGRAM_WEBHOOK_SECRET}")
 │   │                            Random token verified on every inbound POST
 │   └── Allowlist       []AllowlistEntry
 └── (future channel types)

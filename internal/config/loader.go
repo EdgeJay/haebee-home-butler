@@ -25,7 +25,6 @@ type ChannelsConfig struct {
 type TelegramConfig struct {
 	Token          string           `yaml:"token"`
 	WebhookBaseURL string           `yaml:"webhook_base_url"`
-	WebhookSecret  string           `yaml:"webhook_secret"`
 	Allowlist      []AllowlistEntry `yaml:"allowlist"`
 }
 

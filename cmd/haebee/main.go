@@ -10,6 +10,7 @@ import (
 	"github.com/EdgeJay/haebee-home-butler/internal/config"
 	"github.com/EdgeJay/haebee-home-butler/internal/gateway"
 	"github.com/EdgeJay/haebee-home-butler/internal/gateway/telegram"
+	"github.com/EdgeJay/haebee-home-butler/internal/utils"
 )
 
 func main() {
@@ -46,10 +47,20 @@ func main() {
 
 	logger := gateway.NewLogger(gateway.ParseLevel(runtimeCfg.LogLevel))
 
+	// generate random Telegram webhook secret at startup
+	// since it only needs to be consistent for the lifetime of the process
+	tgWebhookSecret, err := utils.RandomHex32()
+	if err != nil {
+		bootstrap.Error("failed to generate Telegram webhook secret",
+			slog.String("error", err.Error()),
+		)
+		os.Exit(1)
+	}
+
 	telegramAdapter := telegram.NewTelegramAdapter(
 		channelsCfg.Telegram.Token,
 		channelsCfg.Telegram.WebhookBaseURL,
-		channelsCfg.Telegram.WebhookSecret,
+		tgWebhookSecret,
 		logger,
 	)
 

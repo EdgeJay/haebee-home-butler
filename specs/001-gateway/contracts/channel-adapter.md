@@ -82,7 +82,7 @@ This ensures the interface is satisfied at compile time and surfaces breakage im
   4. Parses the Telegram Update JSON → constructs `InboundMessage` → writes to `incoming`
 - `Start` calls `POST https://api.telegram.org/bot{token}/setWebhook` with:
   - `url`: `{WebhookBaseURL}/webhook/telegram`
-  - `secret_token`: value of `${TELEGRAM_WEBHOOK_SECRET}`
+  - `secret_token`: 32-characters long random alphanumeric string generated at start of butler app
   - `allowed_updates`: `["message"]`
   Returns error if Telegram responds with `ok: false`.
 - `Healthy` returns `true` if `Start` has successfully completed webhook registration

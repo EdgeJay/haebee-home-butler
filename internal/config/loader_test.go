@@ -115,14 +115,12 @@ func TestLoadRuntimeConfig_FileNotFound(t *testing.T) {
 func TestLoadChannelsConfig_EnvVarSubstitution(t *testing.T) {
 	t.Setenv("TG_TOKEN", "bot123:ABC")
 	t.Setenv("TG_WEBHOOK_URL", "https://example.com")
-	t.Setenv("TG_WEBHOOK_SECRET", "mysecret")
 
 	dir := t.TempDir()
 	path := writeFile(t, dir, "channels.yml", `
 telegram:
   token: ${TG_TOKEN}
   webhook_base_url: ${TG_WEBHOOK_URL}
-  webhook_secret: ${TG_WEBHOOK_SECRET}
   allowlist: []
 `)
 
@@ -136,9 +134,6 @@ telegram:
 	if cfg.Telegram.WebhookBaseURL != "https://example.com" {
 		t.Errorf("webhook_base_url: got %q, want %q", cfg.Telegram.WebhookBaseURL, "https://example.com")
 	}
-	if cfg.Telegram.WebhookSecret != "mysecret" {
-		t.Errorf("webhook_secret: got %q, want %q", cfg.Telegram.WebhookSecret, "mysecret")
-	}
 }
 
 func TestLoadChannelsConfig_MissingEnvVar(t *testing.T) {
@@ -149,7 +144,6 @@ func TestLoadChannelsConfig_MissingEnvVar(t *testing.T) {
 telegram:
   token: ${MISSING_TG_TOKEN}
   webhook_base_url: https://example.com
-  webhook_secret: secret
   allowlist: []
 `)
 
@@ -168,7 +162,6 @@ func TestLoadChannelsConfig_UnknownField(t *testing.T) {
 telegram:
   token: tok
   webhook_base_url: https://example.com
-  webhook_secret: secret
   allowlist: []
   unknown_field: bad
 `)
@@ -185,7 +178,6 @@ func TestLoadChannelsConfig_AllowlistEntries(t *testing.T) {
 telegram:
   token: tok
   webhook_base_url: https://example.com
-  webhook_secret: secret
   allowlist:
     - sender_id: "111"
       channel_type: telegram
@@ -219,7 +211,6 @@ func TestLoadChannelsConfig_MultipleEnvVarsMissingReportsFirst(t *testing.T) {
 telegram:
   token: ${FIRST_MISSING}
   webhook_base_url: ${SECOND_MISSING}
-  webhook_secret: secret
   allowlist: []
 `)
 

@@ -43,8 +43,8 @@ Cloudflare Tunnel satisfies Article II because:
 - Tunnel token injected via `${CLOUDFLARE_TUNNEL_TOKEN}` env var; never in YAML
 - Webhook URL: `https://<tunnel-domain>/webhook/telegram` — configured in
   `config/channels.yml` as `webhook_base_url: "${TELEGRAM_WEBHOOK_BASE_URL}"`
-- Telegram webhook secret token: a randomly generated value stored as
-  `${TELEGRAM_WEBHOOK_SECRET}` and passed to `setWebhook`; verified in the gateway
+- Telegram webhook secret token: a randomly generated value is
+  passed to `setWebhook`; verified in the gateway
   on every incoming POST via `X-Telegram-Bot-Api-Secret-Token` header
 - Webhook registration: `TelegramAdapter.Start` calls `setWebhook` once at startup;
   if registration fails, startup fails (non-zero exit) with a clear error log

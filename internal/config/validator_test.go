@@ -33,12 +33,12 @@ func TestValidateRuntimeConfig(t *testing.T) {
 			wantErr: "gateway_port 65536 is outside valid range",
 		},
 		{
-			name:    "port boundary low valid",
-			cfg:     &RuntimeConfig{GatewayPort: 1, LogLevel: "info", ConfigReloadInterval: 10},
+			name: "port boundary low valid",
+			cfg:  &RuntimeConfig{GatewayPort: 1, LogLevel: "info", ConfigReloadInterval: 10},
 		},
 		{
-			name:    "port boundary high valid",
-			cfg:     &RuntimeConfig{GatewayPort: 65535, LogLevel: "info", ConfigReloadInterval: 10},
+			name: "port boundary high valid",
+			cfg:  &RuntimeConfig{GatewayPort: 65535, LogLevel: "info", ConfigReloadInterval: 10},
 		},
 		{
 			name:    "empty log level",
@@ -103,7 +103,6 @@ func TestValidateChannelsConfig(t *testing.T) {
 			Telegram: TelegramConfig{
 				Token:          "bot123:abc",
 				WebhookBaseURL: "https://example.com",
-				WebhookSecret:  "supersecret",
 			},
 		}
 	}
@@ -122,7 +121,6 @@ func TestValidateChannelsConfig(t *testing.T) {
 			cfg: &ChannelsConfig{Telegram: TelegramConfig{
 				Token:          "",
 				WebhookBaseURL: "https://example.com",
-				WebhookSecret:  "supersecret",
 			}},
 			wantErr: "telegram.token must not be empty",
 		},
@@ -131,18 +129,8 @@ func TestValidateChannelsConfig(t *testing.T) {
 			cfg: &ChannelsConfig{Telegram: TelegramConfig{
 				Token:          "bot123:abc",
 				WebhookBaseURL: "",
-				WebhookSecret:  "supersecret",
 			}},
 			wantErr: "telegram.webhook_base_url must not be empty",
-		},
-		{
-			name: "empty webhook secret",
-			cfg: &ChannelsConfig{Telegram: TelegramConfig{
-				Token:          "bot123:abc",
-				WebhookBaseURL: "https://example.com",
-				WebhookSecret:  "",
-			}},
-			wantErr: "telegram.webhook_secret must not be empty",
 		},
 	}
 
