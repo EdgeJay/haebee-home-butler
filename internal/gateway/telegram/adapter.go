@@ -15,6 +15,18 @@ import (
 var _ gateway.ChannelAdapter = (*TelegramAdapter)(nil)
 var _ gateway.HealthDetailer = (*TelegramAdapter)(nil)
 
+const (
+	// reconnectInterval is how often the background loop re-registers the webhook
+	// to detect and recover from silent failures.
+	reconnectInterval = 30 * time.Minute
+
+	// backoffInitial is the initial retry delay after a failed re-registration.
+	backoffInitial = time.Second
+
+	// backoffMax caps the exponential backoff delay.
+	backoffMax = 60 * time.Second
+)
+
 // TelegramAdapter implements gateway.ChannelAdapter for Telegram webhooks.
 // Safe for concurrent use.
 type TelegramAdapter struct {
@@ -24,9 +36,9 @@ type TelegramAdapter struct {
 	client         *Client
 	logger         *slog.Logger
 
-	mu                   sync.RWMutex
-	webhookRegistered    bool
-	webhookRegisteredAt  time.Time
+	mu                  sync.RWMutex
+	webhookRegistered   bool
+	webhookRegisteredAt time.Time
 }
 
 // NewTelegramAdapter constructs a TelegramAdapter from the given credentials.
@@ -49,7 +61,9 @@ func (a *TelegramAdapter) RegisterRoutes(mux *http.ServeMux, incoming chan<- gat
 }
 
 // Start registers the webhook URL with the Telegram Bot API.
-// Returns a non-nil error if Telegram responds with ok: false.
+// Returns a non-nil error if Telegram responds with ok: false on the initial attempt.
+// After successful registration, a background goroutine periodically re-registers
+// the webhook and retries with exponential backoff on failure until ctx is cancelled.
 // Blocks until ctx is cancelled after successful registration.
 func (a *TelegramAdapter) Start(ctx context.Context) error {
 	const component = "telegram.TelegramAdapter"
@@ -79,8 +93,81 @@ func (a *TelegramAdapter) Start(ctx context.Context) error {
 		slog.String("webhook_url", webhookURL),
 	)
 
+	go a.reconnectLoop(ctx, webhookURL)
+
 	<-ctx.Done()
 	return nil
+}
+
+// reconnectLoop periodically re-registers the Telegram webhook to recover from
+// silent failures. On re-registration failure it retries with exponential backoff
+// (initial 1 s, doubling each attempt, capped at 60 s) until ctx is cancelled.
+// Each failed attempt is logged with its attempt count and backoff duration.
+func (a *TelegramAdapter) reconnectLoop(ctx context.Context, webhookURL string) {
+	const component = "telegram.TelegramAdapter.reconnectLoop"
+
+	ticker := time.NewTicker(reconnectInterval)
+	defer ticker.Stop()
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			if err := a.client.SetWebhook(a.token, webhookURL, a.webhookSecret); err == nil {
+				a.mu.Lock()
+				a.webhookRegistered = true
+				a.webhookRegisteredAt = time.Now()
+				a.mu.Unlock()
+
+				a.logger.Info("Telegram webhook re-registered successfully",
+					slog.String("component", component),
+					slog.String("webhook_url", webhookURL),
+				)
+				continue
+			}
+
+			// Re-registration failed — mark unhealthy and enter backoff retry loop.
+			a.mu.Lock()
+			a.webhookRegistered = false
+			a.mu.Unlock()
+
+			backoff := backoffInitial
+			for attempt := 1; ; attempt++ {
+				a.logger.Warn("Telegram webhook re-registration failed, retrying with backoff",
+					slog.String("component", component),
+					slog.String("webhook_url", webhookURL),
+					slog.Int("attempt", attempt),
+					slog.Duration("backoff", backoff),
+				)
+
+				select {
+				case <-ctx.Done():
+					return
+				case <-time.After(backoff):
+				}
+
+				if err := a.client.SetWebhook(a.token, webhookURL, a.webhookSecret); err == nil {
+					a.mu.Lock()
+					a.webhookRegistered = true
+					a.webhookRegisteredAt = time.Now()
+					a.mu.Unlock()
+
+					a.logger.Info("Telegram webhook re-registered successfully after retry",
+						slog.String("component", component),
+						slog.String("webhook_url", webhookURL),
+						slog.Int("attempt", attempt),
+					)
+					break
+				}
+
+				backoff *= 2
+				if backoff > backoffMax {
+					backoff = backoffMax
+				}
+			}
+		}
+	}
 }
 
 // Send delivers a response to the specified senderID via the Telegram Bot API.
