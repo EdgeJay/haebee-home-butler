@@ -12,11 +12,6 @@ telegram:
   # Set the TELEGRAM_WEBHOOK_BASE_URL environment variable before starting.
   webhook_base_url: "${TELEGRAM_WEBHOOK_BASE_URL}"
 
-  # Random secret token verified on every inbound Telegram webhook POST via
-  # the X-Telegram-Bot-Api-Secret-Token header. Generate with: openssl rand -hex 32
-  # Set the TELEGRAM_WEBHOOK_SECRET environment variable before starting.
-  webhook_secret: "${TELEGRAM_WEBHOOK_SECRET}"
-
   # Allowlist of Telegram sender IDs permitted to interact with the gateway.
   # Each entry must include the numeric Telegram user ID (as a string),
   # the channel type, and an optional human-readable label for logging.

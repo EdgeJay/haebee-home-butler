@@ -36,13 +36,12 @@ cp config/runtime.yml.example config/runtime.yml
 cp config/channels.yml.example config/channels.yml
 ```
 
-Set required environment variables (never put these in config files):
+Set required environment variables (never put these in config files) in `.env` file:
 
-```bash
-export TELEGRAM_BOT_TOKEN="your-bot-token-here"
-export TELEGRAM_WEBHOOK_BASE_URL="https://haebee.yourdomain.com"
-export TELEGRAM_WEBHOOK_SECRET="$(openssl rand -hex 32)"
-export CLOUDFLARE_TUNNEL_TOKEN="your-cloudflare-tunnel-token-here"
+```
+TELEGRAM_BOT_TOKEN="your-bot-token-here"
+TELEGRAM_WEBHOOK_BASE_URL="https://haebee.yourdomain.com"
+CLOUDFLARE_TUNNEL_TOKEN="your-cloudflare-tunnel-token-here"
 ```
 
 Edit `config/channels.yml` to add your Telegram user ID to the allowlist:
@@ -51,7 +50,6 @@ Edit `config/channels.yml` to add your Telegram user ID to the allowlist:
 telegram:
   token: "${TELEGRAM_BOT_TOKEN}"
   webhook_base_url: "${TELEGRAM_WEBHOOK_BASE_URL}"
-  webhook_secret: "${TELEGRAM_WEBHOOK_SECRET}"
   allowlist:
     - sender_id: "123456789"
       channel_type: telegram

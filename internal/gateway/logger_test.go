@@ -266,7 +266,7 @@ func TestAttrsToAny(t *testing.T) {
 // --- secretKeys completeness smoke test ---
 
 func TestSecretKeys_ContainsExpected(t *testing.T) {
-	expected := []string{"token", "bot_token", "webhook_secret", "secret",
+	expected := []string{"token", "bot_token", "secret",
 		"secret_token", "password", "api_key", "auth_token"}
 	for _, k := range expected {
 		if !secretKeys[k] {

@@ -117,7 +117,6 @@ func TestGateway_Integration(t *testing.T) {
 		Telegram: config.TelegramConfig{
 			Token:          token,
 			WebhookBaseURL: "http://test-gateway.example.com",
-			WebhookSecret:  webhookSecret,
 			Allowlist: []config.AllowlistEntry{
 				{SenderID: senderIDStr, ChannelType: channelType, Label: "owner"},
 			},

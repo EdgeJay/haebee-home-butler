@@ -40,8 +40,5 @@ func ValidateChannelsConfig(cfg *ChannelsConfig) error {
 	if cfg.Telegram.WebhookBaseURL == "" {
 		return errors.New("channels config: telegram.webhook_base_url must not be empty")
 	}
-	if cfg.Telegram.WebhookSecret == "" {
-		return errors.New("channels config: telegram.webhook_secret must not be empty")
-	}
 	return nil
 }
