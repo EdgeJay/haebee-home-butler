@@ -12,8 +12,8 @@
 sources:
   butler_logs:
     type: docker_logs
-    label_include:
-      haebee.service: butler
+    include_labels:
+      - "haebee.service=butler"
 
 transforms:
   parse_butler_json:
@@ -23,13 +23,16 @@ transforms:
     source: |
       parsed, err = parse_json(.message)
       if err == null {
-        . = merge(., parsed)
+        ., err = merge(., parsed)
+        if err != null {
+          ._parse_error = true
+        }
       } else {
         ._parse_error = true
       }
 
 sinks:
-  openobserve_ingest:
+  openobserve:
     type: http
     inputs:
       - parse_butler_json
