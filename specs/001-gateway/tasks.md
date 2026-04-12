@@ -146,7 +146,7 @@
 - [x] T047 [P] Write `Dockerfile`: multi-stage build `golang:1.26-alpine` builder → `scratch` runtime; `CGO_ENABLED=0` for a static binary; copy CA certificates from builder; create and use a non-root user (`uid=1000`) per research.md §7; target `linux/amd64` and `linux/arm64`
 - [x] T048 [P] Write `docker-compose.yml`: `butler` service (non-root user, healthcheck, no host-port exposure in production) + `cloudflared` sidecar (`cloudflare/cloudflared:latest`, `tunnel --no-autoupdate run`, `TUNNEL_TOKEN: "${CLOUDFLARE_TUNNEL_TOKEN}"`, `depends_on: butler`) on a shared `internal` network per research.md §9
 - [x] T049 [P] Add `go test -race ./...` to the `test` Makefile target to surface data races under concurrent load (satisfies FR-011, SC-002)
-- [ ] T050 Run quickstart.md validation end-to-end: `go test ./...` passes, `make build` produces a static binary, `config/*.yml.example` files match data-model.md schemas, all structured log lines include required fields per FR-009
+- [x] T050 Run quickstart.md validation end-to-end: `go test ./...` passes, `make build` produces a static binary, `config/*.yml.example` files match data-model.md schemas, all structured log lines include required fields per FR-009
 
 ---
 
