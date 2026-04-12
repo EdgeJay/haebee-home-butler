@@ -1,6 +1,7 @@
 BINARY   := haebee
 CMD_PATH := ./cmd/haebee
 BIN_DIR  := ./bin
+TMP_DIR  := ./tmp
 
 .PHONY: build test test-integration lint dev down clean
 
@@ -28,6 +29,14 @@ lint:
 
 ## dev: Build Docker image and start butler + cloudflared via Docker Compose
 dev:
+	docker compose -f docker-compose.dev.yml up --build
+
+## dev-down: Stop and remove Docker Compose services
+dev-down:
+	docker compose -f docker-compose.dev.yml down
+
+## start: Start butler production build + cloudflared via Docker Compose
+start:
 	docker compose up --build
 
 ## down: Stop and remove Docker Compose services
@@ -36,4 +45,4 @@ down:
 
 ## clean: Remove build artefacts
 clean:
-	rm -rf $(BIN_DIR)
+	rm -rf $(BIN_DIR) $(TMP_DIR)
