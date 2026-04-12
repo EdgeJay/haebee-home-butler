@@ -121,7 +121,7 @@ connects to Cloudflare's edge; Telegram is registered automatically at startup.
 To stop and clean up:
 
 ```bash
-make down
+make dev-down
 ```
 
 ---
