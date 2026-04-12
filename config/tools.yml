@@ -1,0 +1,5 @@
+# tools.yml
+# Stub configuration for agent tools and capabilities.
+# Not used in the 001-gateway feature — reserved for future tool integration.
+
+# tools: []
