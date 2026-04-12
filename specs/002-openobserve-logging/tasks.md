@@ -32,9 +32,9 @@ verification steps. Tests are not applicable (no Go code paths to exercise via `
 
 **⚠️ CRITICAL**: No user story verification can begin until this phase is complete.
 
-- [ ] T004 [P] Add `openobserve_data:` entry to the top-level `volumes:` block in `docker-compose.yml`
-- [ ] T005 [P] Add `openobserve_data:` entry to the top-level `volumes:` block in `docker-compose.dev.yml`
-- [ ] T006 Create `config/vector.yml` with the full three-stage pipeline: `docker_logs` source filtered by label `haebee.service: butler` → `remap` transform that parses `.message` as JSON and promotes all fields to the event root (with `_parse_error: true` fallback on parse failure) → `http` sink POSTing to `http://openobserve:5080/api/default/butler/_json` using Basic Auth via `${OPENOBSERVE_ROOT_EMAIL}` / `${OPENOBSERVE_ROOT_PASSWORD}`, batch of 100 events or 10-second timeout, 60-second retry
+- [x] T004 [P] Add `openobserve_data:` entry to the top-level `volumes:` block in `docker-compose.yml`
+- [x] T005 [P] Add `openobserve_data:` entry to the top-level `volumes:` block in `docker-compose.dev.yml`
+- [x] T006 Create `config/vector.yml` with the full three-stage pipeline: `docker_logs` source filtered by label `haebee.service: butler` → `remap` transform that parses `.message` as JSON and promotes all fields to the event root (with `_parse_error: true` fallback on parse failure) → `http` sink POSTing to `http://openobserve:5080/api/default/butler/_json` using Basic Auth via `${OPENOBSERVE_ROOT_EMAIL}` / `${OPENOBSERVE_ROOT_PASSWORD}`, batch of 100 events or 10-second timeout, 60-second retry
 
 **Checkpoint**: Named volume declared, Vector pipeline config file exists and is syntactically valid — run `docker run --rm -v $(pwd)/config/vector.yml:/etc/vector/vector.yml timberio/vector:latest-alpine validate /etc/vector/vector.yml` to confirm.
 
