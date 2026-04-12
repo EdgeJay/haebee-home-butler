@@ -1,0 +1,37 @@
+# .dockerignore — exclude files from the Docker build context
+
+# Version control
+.git/
+.gitignore
+
+# Go build artefacts
+bin/
+*.exe
+*.test
+*.out
+
+# Config files with real secrets (examples are fine to include)
+config/runtime.yml
+config/channels.yml
+
+# Docker files themselves (not needed in build context)
+Dockerfile*
+.dockerignore
+docker-compose*.yml
+
+# Logs and environment files
+*.log
+.env
+.env.*
+
+# Editor / OS artefacts
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.tmp
+
+# Test coverage artefacts
+coverage.*
+*.coverprofile

@@ -1,0 +1,5 @@
+# services.yml
+# Stub configuration for external services.
+# Not used in the 001-gateway feature — reserved for future service integration.
+
+# services: []

@@ -1,0 +1,5 @@
+# providers.yml
+# Stub configuration for AI/LLM providers.
+# Not used in the 001-gateway feature — reserved for future provider integration.
+
+# providers: []

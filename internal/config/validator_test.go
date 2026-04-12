@@ -1,0 +1,166 @@
+package config
+
+import (
+	"testing"
+)
+
+func TestValidateRuntimeConfig(t *testing.T) {
+	valid := func() *RuntimeConfig {
+		return &RuntimeConfig{
+			GatewayPort:          8080,
+			LogLevel:             "info",
+			ConfigReloadInterval: 10,
+		}
+	}
+
+	tests := []struct {
+		name    string
+		cfg     *RuntimeConfig
+		wantErr string
+	}{
+		{
+			name: "valid config",
+			cfg:  valid(),
+		},
+		{
+			name:    "port zero",
+			cfg:     &RuntimeConfig{GatewayPort: 0, LogLevel: "info", ConfigReloadInterval: 10},
+			wantErr: "gateway_port 0 is outside valid range",
+		},
+		{
+			name:    "port too high",
+			cfg:     &RuntimeConfig{GatewayPort: 65536, LogLevel: "info", ConfigReloadInterval: 10},
+			wantErr: "gateway_port 65536 is outside valid range",
+		},
+		{
+			name: "port boundary low valid",
+			cfg:  &RuntimeConfig{GatewayPort: 1, LogLevel: "info", ConfigReloadInterval: 10},
+		},
+		{
+			name: "port boundary high valid",
+			cfg:  &RuntimeConfig{GatewayPort: 65535, LogLevel: "info", ConfigReloadInterval: 10},
+		},
+		{
+			name:    "empty log level",
+			cfg:     &RuntimeConfig{GatewayPort: 8080, LogLevel: "", ConfigReloadInterval: 10},
+			wantErr: "log_level must not be empty",
+		},
+		{
+			name:    "invalid log level",
+			cfg:     &RuntimeConfig{GatewayPort: 8080, LogLevel: "verbose", ConfigReloadInterval: 10},
+			wantErr: `log_level "verbose" is not one of debug, info, warn, error`,
+		},
+		{
+			name: "log level debug",
+			cfg:  &RuntimeConfig{GatewayPort: 8080, LogLevel: "debug", ConfigReloadInterval: 10},
+		},
+		{
+			name: "log level warn",
+			cfg:  &RuntimeConfig{GatewayPort: 8080, LogLevel: "warn", ConfigReloadInterval: 10},
+		},
+		{
+			name: "log level error",
+			cfg:  &RuntimeConfig{GatewayPort: 8080, LogLevel: "error", ConfigReloadInterval: 10},
+		},
+		{
+			name:    "reload interval zero",
+			cfg:     &RuntimeConfig{GatewayPort: 8080, LogLevel: "info", ConfigReloadInterval: 0},
+			wantErr: "config_reload_interval 0 must be at least 1 second",
+		},
+		{
+			name:    "reload interval negative",
+			cfg:     &RuntimeConfig{GatewayPort: 8080, LogLevel: "info", ConfigReloadInterval: -5},
+			wantErr: "config_reload_interval -5 must be at least 1 second",
+		},
+		{
+			name: "reload interval boundary valid",
+			cfg:  &RuntimeConfig{GatewayPort: 8080, LogLevel: "info", ConfigReloadInterval: 1},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := ValidateRuntimeConfig(tt.cfg)
+			if tt.wantErr == "" {
+				if err != nil {
+					t.Fatalf("unexpected error: %v", err)
+				}
+				return
+			}
+			if err == nil {
+				t.Fatalf("expected error containing %q, got nil", tt.wantErr)
+			}
+			if !containsString(err.Error(), tt.wantErr) {
+				t.Fatalf("error %q does not contain %q", err.Error(), tt.wantErr)
+			}
+		})
+	}
+}
+
+func TestValidateChannelsConfig(t *testing.T) {
+	valid := func() *ChannelsConfig {
+		return &ChannelsConfig{
+			Telegram: TelegramConfig{
+				Token:          "bot123:abc",
+				WebhookBaseURL: "https://example.com",
+			},
+		}
+	}
+
+	tests := []struct {
+		name    string
+		cfg     *ChannelsConfig
+		wantErr string
+	}{
+		{
+			name: "valid config",
+			cfg:  valid(),
+		},
+		{
+			name: "empty token",
+			cfg: &ChannelsConfig{Telegram: TelegramConfig{
+				Token:          "",
+				WebhookBaseURL: "https://example.com",
+			}},
+			wantErr: "telegram.token must not be empty",
+		},
+		{
+			name: "empty webhook base url",
+			cfg: &ChannelsConfig{Telegram: TelegramConfig{
+				Token:          "bot123:abc",
+				WebhookBaseURL: "",
+			}},
+			wantErr: "telegram.webhook_base_url must not be empty",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := ValidateChannelsConfig(tt.cfg)
+			if tt.wantErr == "" {
+				if err != nil {
+					t.Fatalf("unexpected error: %v", err)
+				}
+				return
+			}
+			if err == nil {
+				t.Fatalf("expected error containing %q, got nil", tt.wantErr)
+			}
+			if !containsString(err.Error(), tt.wantErr) {
+				t.Fatalf("error %q does not contain %q", err.Error(), tt.wantErr)
+			}
+		})
+	}
+}
+
+func containsString(s, substr string) bool {
+	return len(s) >= len(substr) && (s == substr || len(substr) == 0 ||
+		func() bool {
+			for i := 0; i <= len(s)-len(substr); i++ {
+				if s[i:i+len(substr)] == substr {
+					return true
+				}
+			}
+			return false
+		}())
+}
