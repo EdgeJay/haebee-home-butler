@@ -18,9 +18,9 @@ verification steps. Tests are not applicable (no Go code paths to exercise via `
 
 **Purpose**: Shared prerequisites that every subsequent task depends on.
 
-- [ ] T001 Update `.env.template` to add `OPENOBSERVE_ROOT_EMAIL` and `OPENOBSERVE_ROOT_PASSWORD` placeholder entries
-- [ ] T002 [P] Add `haebee.service: "butler"` Docker label to `butler` service in `docker-compose.yml`
-- [ ] T003 [P] Add `haebee.service: "butler"` Docker label to `butler` service in `docker-compose.dev.yml`
+- [x] T001 Update `.env.template` to add `OPENOBSERVE_ROOT_EMAIL` and `OPENOBSERVE_ROOT_PASSWORD` placeholder entries
+- [x] T002 [P] Add `haebee.service: "butler"` Docker label to `butler` service in `docker-compose.yml`
+- [x] T003 [P] Add `haebee.service: "butler"` Docker label to `butler` service in `docker-compose.dev.yml`
 
 **Checkpoint**: `.env.template` documents the two new required credentials; butler containers in both compose files carry the label Vector will filter on.
 

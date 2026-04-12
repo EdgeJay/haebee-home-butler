@@ -4,6 +4,8 @@ services:
       context: .
       dockerfile: dev.Dockerfile
     command: air
+    labels:
+      haebee.service: "butler"
     environment:
       - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
       - TELEGRAM_WEBHOOK_BASE_URL=${TELEGRAM_WEBHOOK_BASE_URL}
