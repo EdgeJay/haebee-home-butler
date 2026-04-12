@@ -33,6 +33,20 @@ services:
     networks:
       - internal
 
+  openobserve:
+    image: public.ecr.aws/zinclabs/openobserve:latest
+    restart: unless-stopped
+    environment:
+      ZO_ROOT_USER_EMAIL: "${OPENOBSERVE_ROOT_EMAIL}"
+      ZO_ROOT_USER_PASSWORD: "${OPENOBSERVE_ROOT_PASSWORD}"
+      ZO_DATA_DIR: "/data"
+    volumes:
+      - openobserve_data:/data
+    ports:
+      - "5080:5080"
+    networks:
+      - internal
+
 networks:
   internal:
     driver: bridge
