@@ -48,9 +48,9 @@ verification steps. Tests are not applicable (no Go code paths to exercise via `
 
 ### Implementation
 
-- [ ] T007 [P] [US1] Add `openobserve` service to `docker-compose.yml` with: image `public.ecr.aws/zinclabs/openobserve:latest`; environment `ZO_ROOT_USER_EMAIL=${OPENOBSERVE_ROOT_EMAIL}`, `ZO_ROOT_USER_PASSWORD=${OPENOBSERVE_ROOT_PASSWORD}`, `ZO_DATA_DIR=/data`; volume `openobserve_data:/data`; port `5080:5080`; `restart: unless-stopped`; network `internal`; depends on `butler` being healthy
-- [ ] T008 [P] [US1] Add `openobserve` service to `docker-compose.dev.yml` with the same configuration as T007
-- [ ] T009 [US1] Run `make dev`, wait for all services to reach running state, then verify the authentication gate: `curl -s -o /dev/null -w "%{http_code}" http://localhost:5080/` must return `200` with a login page (HTML containing a login form) and `curl -s http://localhost:5080/api/default/butler/_search` must return `401` or redirect — not a log payload. Document the observed responses.
+- [x] T007 [P] [US1] Add `openobserve` service to `docker-compose.yml` with: image `public.ecr.aws/zinclabs/openobserve:latest`; environment `ZO_ROOT_USER_EMAIL=${OPENOBSERVE_ROOT_EMAIL}`, `ZO_ROOT_USER_PASSWORD=${OPENOBSERVE_ROOT_PASSWORD}`, `ZO_DATA_DIR=/data`; volume `openobserve_data:/data`; port `5080:5080`; `restart: unless-stopped`; network `internal`; depends on `butler` being healthy
+- [x] T008 [P] [US1] Add `openobserve` service to `docker-compose.dev.yml` with the same configuration as T007
+- [x] T009 [US1] Run `make dev`, wait for all services to reach running state, then verify the authentication gate: `curl -s -o /dev/null -w "%{http_code}" http://localhost:5080/` must return `200` with a login page (HTML containing a login form) and `curl -s http://localhost:5080/api/default/butler/_search` must return `401` or redirect — not a log payload. Document the observed responses.
 
 **Checkpoint**: US1 fully functional — OpenObserve is running and enforces authentication before any content is accessible. No other user story depends on US1's specific login behaviour; they only require OpenObserve to be up.
 
