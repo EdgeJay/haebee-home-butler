@@ -1,0 +1,51 @@
+# Vector log pipeline — butler → OpenObserve
+#
+# Stage 1 (source):    Read container logs from the Docker daemon for containers
+#                      labelled haebee.service=butler.
+# Stage 2 (transform): Parse each log line as JSON and promote all fields to the
+#                      event root so OpenObserve indexes them as individual fields.
+# Stage 3 (sink):      Deliver batched JSON to OpenObserve's HTTP ingestion endpoint
+#                      using Basic Auth.
+#
+# Secrets are injected via environment variables — never hard-coded here.
+
+sources:
+  butler_logs:
+    type: docker_logs
+    include_labels:
+      - "haebee.service=butler"
+
+transforms:
+  parse_butler_json:
+    type: remap
+    inputs:
+      - butler_logs
+    source: |
+      parsed, err = parse_json(.message)
+      if err == null {
+        ., err = merge(., parsed)
+        if err != null {
+          ._parse_error = true
+        }
+      } else {
+        ._parse_error = true
+      }
+
+sinks:
+  openobserve:
+    type: http
+    inputs:
+      - parse_butler_json
+    uri: "http://openobserve:5080/api/default/butler/_json"
+    method: post
+    auth:
+      strategy: basic
+      user: "${OPENOBSERVE_ROOT_EMAIL}"
+      password: "${OPENOBSERVE_ROOT_PASSWORD}"
+    encoding:
+      codec: json
+    batch:
+      max_events: 100
+      timeout_secs: 10
+    request:
+      retry_max_duration_secs: 60

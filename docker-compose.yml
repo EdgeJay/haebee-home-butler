@@ -3,6 +3,8 @@ services:
     build: .
     user: "1000:1000"
     restart: unless-stopped
+    labels:
+      haebee.service: "butler"
     environment:
       - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
       - TELEGRAM_WEBHOOK_BASE_URL=${TELEGRAM_WEBHOOK_BASE_URL}
@@ -30,6 +32,37 @@ services:
     networks:
       - internal
 
+  openobserve:
+    image: public.ecr.aws/zinclabs/openobserve:latest
+    restart: unless-stopped
+    environment:
+      ZO_ROOT_USER_EMAIL: "${OPENOBSERVE_ROOT_EMAIL}"
+      ZO_ROOT_USER_PASSWORD: "${OPENOBSERVE_ROOT_PASSWORD}"
+      ZO_DATA_DIR: "/data"
+    volumes:
+      - openobserve_data:/data
+    ports:
+      - "5080:5080"
+    networks:
+      - internal
+
+  vector:
+    image: timberio/vector:latest-alpine
+    restart: unless-stopped
+    environment:
+      OPENOBSERVE_ROOT_EMAIL: "${OPENOBSERVE_ROOT_EMAIL}"
+      OPENOBSERVE_ROOT_PASSWORD: "${OPENOBSERVE_ROOT_PASSWORD}"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./config/vector.yml:/etc/vector/vector.yaml:ro
+    depends_on:
+      - openobserve
+    networks:
+      - internal
+
 networks:
   internal:
     driver: bridge
+
+volumes:
+  openobserve_data:
