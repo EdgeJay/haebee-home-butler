@@ -47,6 +47,20 @@ services:
     networks:
       - internal
 
+  vector:
+    image: timberio/vector:latest-alpine
+    restart: unless-stopped
+    environment:
+      OPENOBSERVE_ROOT_EMAIL: "${OPENOBSERVE_ROOT_EMAIL}"
+      OPENOBSERVE_ROOT_PASSWORD: "${OPENOBSERVE_ROOT_PASSWORD}"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./config/vector.yml:/etc/vector/vector.yaml:ro
+    depends_on:
+      - openobserve
+    networks:
+      - internal
+
 networks:
   internal:
     driver: bridge
