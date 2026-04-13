@@ -64,9 +64,9 @@ verification steps. Tests are not applicable (no Go code paths to exercise via `
 
 ### Implementation
 
-- [ ] T010 [P] [US2] Add `vector` service to `docker-compose.yml` with: image `timberio/vector:latest-alpine`; volume mounts `/var/run/docker.sock:/var/run/docker.sock:ro` and `./config/vector.yml:/etc/vector/vector.yml:ro`; environment `OPENOBSERVE_ROOT_EMAIL=${OPENOBSERVE_ROOT_EMAIL}`, `OPENOBSERVE_ROOT_PASSWORD=${OPENOBSERVE_ROOT_PASSWORD}`; `restart: unless-stopped`; depends on `openobserve`; network `internal`
-- [ ] T011 [P] [US2] Add `vector` service to `docker-compose.dev.yml` with the same configuration as T010
-- [ ] T012 [US2] Run `make dev` (full four-service stack), authenticate in OpenObserve, trigger butler log activity (send a Telegram message to the bot), wait up to 30 seconds, then verify the `butler` stream exists in OpenObserve Logs explorer and contains entries with all three required fields: `time`, `level`, and `msg`
+- [x] T010 [P] [US2] Add `vector` service to `docker-compose.yml` with: image `timberio/vector:latest-alpine`; volume mounts `/var/run/docker.sock:/var/run/docker.sock:ro` and `./config/vector.yml:/etc/vector/vector.yml:ro`; environment `OPENOBSERVE_ROOT_EMAIL=${OPENOBSERVE_ROOT_EMAIL}`, `OPENOBSERVE_ROOT_PASSWORD=${OPENOBSERVE_ROOT_PASSWORD}`; `restart: unless-stopped`; depends on `openobserve`; network `internal`
+- [x] T011 [P] [US2] Add `vector` service to `docker-compose.dev.yml` with the same configuration as T010
+- [x] T012 [US2] Run `make dev` (full four-service stack), authenticate in OpenObserve, trigger butler log activity (send a Telegram message to the bot), wait up to 30 seconds, then verify the `butler` stream exists in OpenObserve Logs explorer and contains entries with all three required fields: `time`, `level`, and `msg`
 
 **Checkpoint**: US2 fully functional — butler log entries flow from stdout through Vector into OpenObserve and are visible to an authenticated operator.
 

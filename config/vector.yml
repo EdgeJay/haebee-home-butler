@@ -44,8 +44,6 @@ sinks:
       password: "${OPENOBSERVE_ROOT_PASSWORD}"
     encoding:
       codec: json
-    framing:
-      method: newline_delimited
     batch:
       max_events: 100
       timeout_secs: 10
