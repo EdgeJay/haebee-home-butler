@@ -1,9 +1,11 @@
 # haebee-home-butler Development Guidelines
 
-Auto-generated from all feature plans. Last updated: 2026-04-06
+Auto-generated from all feature plans. Last updated: 2026-04-12
 
 ## Active Technologies
 - None — allowlist and user profiles are read from YAML/Markdown files; no (001-gateway)
+- N/A for new services (third-party Docker images); butler remains Go 1.26+ (002-openobserve-logging)
+- Named Docker volume `openobserve_data` mounted at `/data` in OpenObserve container (002-openobserve-logging)
 
 - Go 1.26+ + Go standard library (`net/http`, `log/slog`, `encoding/json`, `sync`, `context`, `os`); `go.yaml.in/yaml/v4` for YAML parsing; no other third-party runtime dependencies (001-gateway)
 
@@ -23,6 +25,7 @@ tests/
 Go 1.26+: Follow standard conventions
 
 ## Recent Changes
+- 002-openobserve-logging: Added N/A for new services (third-party Docker images); butler remains Go 1.26+
 - 001-gateway: Added Go 1.26+ + Go standard library (`net/http`, `log/slog`, `encoding/json`,
 
 - 001-gateway: Added Go 1.26+ + Go standard library (`net/http`, `log/slog`, `encoding/json`, `sync`, `context`, `os`); `go.yaml.in/yaml/v4` for YAML parsing; no other third-party runtime dependencies

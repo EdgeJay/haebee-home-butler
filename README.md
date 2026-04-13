@@ -97,3 +97,18 @@ Integration tests:
 ```bash
 make test-integration
 ```
+
+### 5. Monitoring
+
+The Docker Compose stack includes OpenObserve for log storage and a web UI, and Vector
+for shipping butler's structured logs into it.
+
+- **Local**: `http://localhost:5080`
+- **Remote**: `https://observe.<your-tunnel-domain>`
+
+Log in with the `OPENOBSERVE_ROOT_EMAIL` and `OPENOBSERVE_ROOT_PASSWORD` credentials
+from your `.env`. Butler's structured log entries appear in the **Logs** explorer under
+the `butler` stream within seconds of activity.
+
+For setup details and query examples see
+[`specs/002-openobserve-logging/quickstart.md`](specs/002-openobserve-logging/quickstart.md).
