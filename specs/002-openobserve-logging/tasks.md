@@ -80,8 +80,8 @@ verification steps. Tests are not applicable (no Go code paths to exercise via `
 
 ### Implementation
 
-- [ ] T013 [US3] Review `config/vector.yml` remap transform: confirm the VRL source merges all parsed JSON fields into the event root using `merge(., parsed)` so that `level`, `msg`, `session_id`, `user_id`, `update_id`, and `component` all appear as top-level fields in OpenObserve — not nested under a `message` key. Adjust the remap source if any field nesting is observed in Phase 4 verification.
-- [ ] T014 [US3] With the stack running and log entries present, apply the following filters in OpenObserve Logs explorer and record that each produces correct results: (a) `level = INFO` → only INFO entries; (b) `level = ERROR` → only ERROR entries (may be empty if no errors occurred — generate one by sending a malformed webhook); (c) keyword search on a known `msg` string → only matching entries
+- [x] T013 [US3] Review `config/vector.yml` remap transform: confirm the VRL source merges all parsed JSON fields into the event root using `merge(., parsed)` so that `level`, `msg`, `session_id`, `user_id`, `update_id`, and `component` all appear as top-level fields in OpenObserve — not nested under a `message` key. Adjust the remap source if any field nesting is observed in Phase 4 verification.
+- [x] T014 [US3] With the stack running and log entries present, apply the following filters in OpenObserve Logs explorer and record that each produces correct results: (a) `level = INFO` → only INFO entries; (b) `level = ERROR` → only ERROR entries (may be empty if no errors occurred — generate one by sending a malformed webhook); (c) keyword search on a known `msg` string → only matching entries
 
 **Checkpoint**: US3 fully functional — all butler structured fields are individually queryable; the Vector pipeline preserves field fidelity end-to-end.
 
@@ -95,8 +95,8 @@ verification steps. Tests are not applicable (no Go code paths to exercise via `
 
 ### Implementation
 
-- [ ] T015 [US4] In the Cloudflare Zero Trust dashboard, add a new public hostname ingress rule: subdomain `observe`, domain `<your-tunnel-domain>`, service type `HTTP`, destination `openobserve:5080`. Save and wait for propagation (~30 seconds).
-- [ ] T016 [US4] Verify remote access: open `https://observe.<tunnel-domain>` from an external browser session (or a private/incognito window on a different network). Confirm: (a) login screen is shown before any log data; (b) after authenticating with `OPENOBSERVE_ROOT_EMAIL` / `OPENOBSERVE_ROOT_PASSWORD`, the Logs explorer loads and shows butler log entries; (c) `curl -s -o /dev/null -w "%{http_code}" https://observe.<tunnel-domain>/api/default/butler/_search` without auth headers returns `401`.
+- [x] T015 [US4] In the Cloudflare Zero Trust dashboard, add a new public hostname ingress rule: subdomain `o2`, domain `<your-tunnel-domain>`, service type `HTTP`, destination `openobserve:5080`. Save and wait for propagation (~30 seconds).
+- [x] T016 [US4] Verify remote access: open `https://o2.<tunnel-domain>` from an external browser session (or a private/incognito window on a different network). Confirm: (a) login screen is shown before any log data; (b) after authenticating with `OPENOBSERVE_ROOT_EMAIL` / `OPENOBSERVE_ROOT_PASSWORD`, the Logs explorer loads and shows butler log entries; (c) `curl -s -o /dev/null -w "%{http_code}" https://o2.<tunnel-domain>/api/default/butler/_search` without auth headers returns `401`.
 
 **Checkpoint**: US4 fully functional — remote monitoring available through the existing Cloudflare Tunnel without any new tunnel infrastructure.
 
