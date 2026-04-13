@@ -105,7 +105,7 @@ verification steps. Tests are not applicable (no Go code paths to exercise via `
 ## Final Phase: Polish & Cross-Cutting Concerns
 
 - [x] T017 [P] Update `README.md` to add a brief "Monitoring" subsection under Getting Started that links to `specs/002-openobserve-logging/quickstart.md` and notes the OpenObserve UI URL (`http://localhost:5080` locally, `https://o2.<tunnel-domain>` remotely)
-- [ ] T018 Run full end-to-end smoke test per `specs/002-openobserve-logging/quickstart.md` from a clean `.env` (delete `openobserve_data` volume, re-add credentials, `make dev`) to confirm first-run bootstrap, login, log ingestion, field filtering, and `make dev-down` clean teardown all work correctly
+- [x] T018 Run full end-to-end smoke test per `specs/002-openobserve-logging/quickstart.md` from a clean `.env` (delete `openobserve_data` volume, re-add credentials, `make dev`) to confirm first-run bootstrap, login, log ingestion, field filtering, and `make dev-down` clean teardown all work correctly
 
 ---
 
