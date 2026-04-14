@@ -22,7 +22,7 @@ services:
       - internal
 
   cloudflared:
-    image: cloudflare/cloudflared:latest
+    image: cloudflare/cloudflared:2026.3.0
     restart: unless-stopped
     command: tunnel --no-autoupdate run
     environment:
@@ -34,7 +34,7 @@ services:
       - internal
 
   openobserve:
-    image: public.ecr.aws/zinclabs/openobserve:latest
+    image: public.ecr.aws/zinclabs/openobserve:v0.80.0-rc3
     restart: unless-stopped
     environment:
       ZO_ROOT_USER_EMAIL: "${OPENOBSERVE_ROOT_EMAIL}"
@@ -46,7 +46,7 @@ services:
       - internal
 
   vector:
-    image: timberio/vector:latest-alpine
+    image: timberio/vector:0.54.0-alpine
     restart: unless-stopped
     environment:
       OPENOBSERVE_ROOT_EMAIL: "${OPENOBSERVE_ROOT_EMAIL}"
