@@ -112,3 +112,55 @@ the `butler` stream within seconds of activity.
 
 For setup details and query examples see
 [`specs/002-openobserve-logging/quickstart.md`](specs/002-openobserve-logging/quickstart.md).
+
+## TODO
+
+Items to be addressed in future tasks.
+
+### Security hardening
+
+Security hardening measures as suggested by Claude.
+
+#### High impact / low effort
+
+- [x] 1. Pin Docker image versions — cloudflare/cloudflared:latest, timberio/vector:latest-alpine, and public.ecr.aws/zinclabs/openobserve:latest all use floating tags. A bad upstream update could break or compromise your stack. Pin to specific digest or version tags.
+- [ ] 2. Run containers as non-root — Add user: "nobody" (or a specific UID) to each service. If a container is compromised, the attacker gets a low-privilege shell rather than root inside the container.
+- [ ] 3. Drop Linux capabilities and prevent privilege escalation:
+
+```
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+```
+
+- [ ] 4. Resource limits — Prevent a single misbehaving container from starving others or acting as a DoS vector:
+
+```
+  deploy:
+    resources:
+      limits:
+        memory: 256m
+        cpus: "0.5"
+```
+
+#### Medium impact
+
+- [ ] 5. Rate limiting on the butler webhook endpoint — Even with the allowlist, implement per-sender rate limiting in Go to cap how many requests can be processed per time window. Protects against a compromised Telegram account in your allowlist.
+- [ ] 6. Validate Telegram IP ranges — Telegram publishes the IP ranges their servers use to send webhooks. You can verify the request source IP against these ranges as an additional check before even inspecting the secret token header.
+- [ ] 7. Read-only filesystems where possible:
+
+```
+  read_only: true
+  tmpfs:
+    - /tmp
+```
+
+  The butler service needs write access for Air's rebuild, so this applies mainly to cloudflared and vector.
+- [ ] 8. OpenObserve credentials — Ensure the OPENOBSERVE_ROOT_EMAIL/PASSWORD are strong and not reused. Consider creating a separate, lower-privilege ingestion-only account for Vector rather than using root credentials.
+
+#### Lower priority but worth noting
+
+- [x] 9. Sanitize log output — Ensure the butler service never logs raw Telegram message content that could contain sensitive user data. Log metadata (sender ID, command type) rather than message body.
+- [x] 10. .env hygiene — Confirm .env is in .gitignore and consider using docker secret or a secrets manager (e.g., Doppler, Vault) rather than a flat .env file, especially if this ever moves to a shared host.
+- [ ] 11. Alerts in OpenObserve — Beyond passive monitoring, set up active alerts for patterns like repeated auth failures, unexpected high request volume, or container restarts.
