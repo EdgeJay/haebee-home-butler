@@ -41,8 +41,6 @@ services:
       ZO_DATA_DIR: "/data"
     volumes:
       - openobserve_data:/data
-    ports:
-      - "5080:5080"
     networks:
       - internal
 
