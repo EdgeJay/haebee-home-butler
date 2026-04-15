@@ -14,6 +14,7 @@ type RuntimeConfig struct {
 	GatewayPort          int    `yaml:"gateway_port"`
 	LogLevel             string `yaml:"log_level"`
 	ConfigReloadInterval int    `yaml:"config_reload_interval"`
+	StandoffDuration     string `yaml:"standoff_duration"`
 }
 
 // ChannelsConfig holds channel-specific settings loaded from config/channels.yml.
@@ -25,6 +26,7 @@ type ChannelsConfig struct {
 type TelegramConfig struct {
 	Token          string           `yaml:"token"`
 	WebhookBaseURL string           `yaml:"webhook_base_url"`
+	OwnerID        string           `yaml:"owner_id"`
 	Allowlist      []AllowlistEntry `yaml:"allowlist"`
 }
 

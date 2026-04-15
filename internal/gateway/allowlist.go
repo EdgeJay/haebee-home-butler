@@ -52,18 +52,6 @@ func (al *Allowlist) Contains(senderID, channelType string) bool {
 	return ok
 }
 
-// Owner returns the allowlist entry whose Label is "owner", if one exists.
-func (al *Allowlist) Owner() (AllowlistEntry, bool) {
-	al.mu.RLock()
-	defer al.mu.RUnlock()
-	for _, e := range al.entries {
-		if e.Label == "owner" {
-			return e, true
-		}
-	}
-	return AllowlistEntry{}, false
-}
-
 // swap atomically replaces the in-memory entries with the provided map.
 func (al *Allowlist) swap(entries map[string]AllowlistEntry) {
 	al.mu.Lock()

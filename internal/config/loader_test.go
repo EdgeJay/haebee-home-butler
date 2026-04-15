@@ -230,3 +230,120 @@ func TestLoadChannelsConfig_FileNotFound(t *testing.T) {
 		t.Fatal("expected error for missing file, got nil")
 	}
 }
+
+// --- RuntimeConfig.StandoffDuration tests ---
+
+func TestLoadRuntimeConfig_StandoffDuration_Parsed(t *testing.T) {
+	dir := t.TempDir()
+	path := writeFile(t, dir, "runtime.yml", `
+gateway_port: 8080
+log_level: info
+config_reload_interval: 10
+standoff_duration: "30m"
+`)
+
+	cfg, err := LoadRuntimeConfig(path)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if cfg.StandoffDuration != "30m" {
+		t.Errorf("standoff_duration: got %q, want %q", cfg.StandoffDuration, "30m")
+	}
+}
+
+func TestLoadRuntimeConfig_StandoffDuration_Absent(t *testing.T) {
+	dir := t.TempDir()
+	path := writeFile(t, dir, "runtime.yml", `
+gateway_port: 8080
+log_level: info
+config_reload_interval: 10
+`)
+
+	cfg, err := LoadRuntimeConfig(path)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if cfg.StandoffDuration != "" {
+		t.Errorf("standoff_duration: got %q, want empty string when absent", cfg.StandoffDuration)
+	}
+}
+
+func TestLoadRuntimeConfig_StandoffDuration_EnvVarSubstitution(t *testing.T) {
+	t.Setenv("STANDOFF", "2h30m")
+
+	dir := t.TempDir()
+	path := writeFile(t, dir, "runtime.yml", `
+gateway_port: 8080
+log_level: info
+config_reload_interval: 10
+standoff_duration: ${STANDOFF}
+`)
+
+	cfg, err := LoadRuntimeConfig(path)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if cfg.StandoffDuration != "2h30m" {
+		t.Errorf("standoff_duration: got %q, want %q", cfg.StandoffDuration, "2h30m")
+	}
+}
+
+// --- TelegramConfig.OwnerID tests ---
+
+func TestLoadChannelsConfig_OwnerID_Parsed(t *testing.T) {
+	dir := t.TempDir()
+	path := writeFile(t, dir, "channels.yml", `
+telegram:
+  token: tok
+  webhook_base_url: https://example.com
+  owner_id: "111222333"
+  allowlist: []
+`)
+
+	cfg, err := LoadChannelsConfig(path)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if cfg.Telegram.OwnerID != "111222333" {
+		t.Errorf("owner_id: got %q, want %q", cfg.Telegram.OwnerID, "111222333")
+	}
+}
+
+func TestLoadChannelsConfig_OwnerID_Absent(t *testing.T) {
+	dir := t.TempDir()
+	path := writeFile(t, dir, "channels.yml", `
+telegram:
+  token: tok
+  webhook_base_url: https://example.com
+  allowlist: []
+`)
+
+	cfg, err := LoadChannelsConfig(path)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if cfg.Telegram.OwnerID != "" {
+		t.Errorf("owner_id: got %q, want empty string when absent", cfg.Telegram.OwnerID)
+	}
+}
+
+func TestLoadChannelsConfig_OwnerID_EnvVarSubstitution(t *testing.T) {
+	t.Setenv("TG_OWNER_ID", "123456789")
+
+	dir := t.TempDir()
+	path := writeFile(t, dir, "channels.yml", `
+telegram:
+  token: tok
+  webhook_base_url: https://example.com
+  owner_id: ${TG_OWNER_ID}
+  allowlist: []
+`)
+
+	cfg, err := LoadChannelsConfig(path)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if cfg.Telegram.OwnerID != "123456789" {
+		t.Errorf("owner_id: got %q, want %q", cfg.Telegram.OwnerID, "123456789")
+	}
+}

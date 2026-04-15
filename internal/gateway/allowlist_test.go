@@ -113,47 +113,6 @@ func TestAllowlist_ConcurrentReads(t *testing.T) {
 	wg.Wait()
 }
 
-// --- Owner ---
-
-func TestAllowlist_Owner_Found(t *testing.T) {
-	cfg := makeChannelsConfig([]config.AllowlistEntry{
-		{SenderID: "123", ChannelType: "telegram", Label: "invited"},
-		{SenderID: "456", ChannelType: "telegram", Label: "owner"},
-	})
-	al := NewAllowlist(cfg)
-
-	entry, ok := al.Owner()
-	if !ok {
-		t.Fatal("Owner() must return true when an entry with label 'owner' exists")
-	}
-	if entry.SenderID != "456" {
-		t.Errorf("Owner().SenderID: want %q, got %q", "456", entry.SenderID)
-	}
-	if entry.Label != "owner" {
-		t.Errorf("Owner().Label: want %q, got %q", "owner", entry.Label)
-	}
-}
-
-func TestAllowlist_Owner_NotFound(t *testing.T) {
-	cfg := makeChannelsConfig([]config.AllowlistEntry{
-		{SenderID: "123", ChannelType: "telegram", Label: "invited"},
-	})
-	al := NewAllowlist(cfg)
-
-	_, ok := al.Owner()
-	if ok {
-		t.Error("Owner() must return false when no entry has label 'owner'")
-	}
-}
-
-func TestAllowlist_Owner_EmptyAllowlist(t *testing.T) {
-	al := NewAllowlist(makeChannelsConfig(nil))
-	_, ok := al.Owner()
-	if ok {
-		t.Error("Owner() must return false for an empty allowlist")
-	}
-}
-
 // --- WatchFile ---
 
 func TestAllowlist_WatchFile_ReloadsOnChange(t *testing.T) {
@@ -301,7 +260,6 @@ func TestAllowlist_WatchFile_ConcurrentReadsAndReload(t *testing.T) {
 		go func(i int) {
 			defer wg.Done()
 			_ = al.Contains("111", "telegram")
-			_, _ = al.Owner()
 			if i%5 == 0 {
 				// Occasionally rewrite the file mid-test to trigger reloads.
 				writeChannelsYAML(t, dir, [][3]string{

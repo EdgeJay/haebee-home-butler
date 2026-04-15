@@ -148,8 +148,8 @@ func TestRouter_Route_PendingMessageCount_Incremented(t *testing.T) {
 	}
 }
 
-// TestRouter_Route_OwnerNotifiedOnFirstContact verifies that the owner receives exactly one
-// notification when an unknown sender contacts the gateway for the first time.
+// TestRouter_Route_OwnerNotifiedOnFirstContact verifies that the unknown sender receives a
+// holding reply. Owner notification via ownerID is wired in T006 (US1) and tested there.
 func TestRouter_Route_OwnerNotifiedOnFirstContact(t *testing.T) {
 	loop := &StubAgentLoop{}
 	entries := []config.AllowlistEntry{
@@ -162,23 +162,12 @@ func TestRouter_Route_OwnerNotifiedOnFirstContact(t *testing.T) {
 	msg.SenderName = "Bob"
 	router.Route(context.Background(), msg, adapter)
 
-	// Expect two sends: holding reply to stranger, notification to owner.
-	if len(adapter.sent) != 2 {
-		t.Fatalf("expected 2 sends (holding reply + owner notification), got %d", len(adapter.sent))
+	// Phase 1: only the holding reply to stranger; owner notification re-added in T006.
+	if len(adapter.sent) != 1 {
+		t.Fatalf("expected 1 send (holding reply), got %d", len(adapter.sent))
 	}
-
-	var ownerSend *stubSentCall
-	for i := range adapter.sent {
-		if adapter.sent[i].senderID == "owner1" {
-			ownerSend = &adapter.sent[i]
-			break
-		}
-	}
-	if ownerSend == nil {
-		t.Fatal("owner must receive a notification on first contact from an unknown sender")
-	}
-	if ownerSend.response.Text == "" {
-		t.Error("owner notification text must not be empty")
+	if adapter.sent[0].senderID != "stranger" {
+		t.Errorf("send[0].senderID: want %q, got %q", "stranger", adapter.sent[0].senderID)
 	}
 
 	// The agent loop must not be called.
@@ -187,8 +176,8 @@ func TestRouter_Route_OwnerNotifiedOnFirstContact(t *testing.T) {
 	}
 }
 
-// TestRouter_Route_OwnerNotNotifiedOnSubsequentContact verifies that the owner is notified
-// only once — on the very first message from a pending sender — and not on repeat messages.
+// TestRouter_Route_OwnerNotNotifiedOnSubsequentContact verifies that every unknown-sender
+// message produces exactly one holding reply. Owner standoff logic is implemented in T015 (US3).
 func TestRouter_Route_OwnerNotNotifiedOnSubsequentContact(t *testing.T) {
 	loop := &StubAgentLoop{}
 	entries := []config.AllowlistEntry{
@@ -197,11 +186,7 @@ func TestRouter_Route_OwnerNotNotifiedOnSubsequentContact(t *testing.T) {
 	router, _ := newTestRouterWithStore(t, entries, loop)
 	adapter := &stubAdapter{channel: "telegram"}
 
-	router.Route(context.Background(), newInboundMsg("stranger", "telegram"), adapter) // first — owner notified
-	adapter.mu.Lock()
-	firstCount := len(adapter.sent)
-	adapter.mu.Unlock()
-
+	router.Route(context.Background(), newInboundMsg("stranger", "telegram"), adapter) // first
 	router.Route(context.Background(), newInboundMsg("stranger", "telegram"), adapter) // second
 	router.Route(context.Background(), newInboundMsg("stranger", "telegram"), adapter) // third
 
@@ -209,23 +194,14 @@ func TestRouter_Route_OwnerNotNotifiedOnSubsequentContact(t *testing.T) {
 	totalCount := len(adapter.sent)
 	adapter.mu.Unlock()
 
-	// First contact: 2 sends (holding reply + owner notice).
-	if firstCount != 2 {
-		t.Errorf("first contact: expected 2 sends, got %d", firstCount)
+	// Phase 1: one holding reply per message, 3 total. Owner alerts added in T015.
+	if totalCount != 3 {
+		t.Errorf("total sends after 3 contacts: expected 3, got %d", totalCount)
 	}
-	// Subsequent contacts: 1 holding reply each, no owner notice — total 2 + 2 = 4.
-	if totalCount != 4 {
-		t.Errorf("total sends after 3 contacts: expected 4, got %d", totalCount)
-	}
-	// Verify owner only received 1 send total.
-	ownerSends := 0
-	for _, s := range adapter.sent {
-		if s.senderID == "owner1" {
-			ownerSends++
+	for i, s := range adapter.sent {
+		if s.senderID != "stranger" {
+			t.Errorf("sent[%d].senderID: want %q, got %q", i, "stranger", s.senderID)
 		}
-	}
-	if ownerSends != 1 {
-		t.Errorf("owner notification count: want 1, got %d", ownerSends)
 	}
 }
 
