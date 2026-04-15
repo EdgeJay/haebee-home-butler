@@ -21,10 +21,10 @@ implementation can begin until these compile cleanly.
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete.
 
-- [ ] T001 Add `OwnerID string \`yaml:"owner_id"\`` to `TelegramConfig` and `StandoffDuration string \`yaml:"standoff_duration"\`` to `RuntimeConfig` in `internal/config/loader.go`
-- [ ] T002 [P] Update `ValidateChannelsConfig` to return an error when `owner_id` is empty, and update `ValidateRuntimeConfig` to call `time.ParseDuration(cfg.StandoffDuration)` and return an error on failure (treat empty string as valid — default to `"1h"` at startup) in `internal/config/validator.go`
-- [ ] T003 [P] Add `owner_id: "1234567890"` field under the `telegram:` section in `config/channels.yml` and add `standoff_duration: "1h"` field in `config/runtime.yml`
-- [ ] T004 [P] Remove the `Owner() (AllowlistEntry, bool)` method from `internal/gateway/allowlist.go` and delete all corresponding test cases in `internal/gateway/allowlist_test.go`
+- [x] T001 Add `OwnerID string \`yaml:"owner_id"\`` to `TelegramConfig` and `StandoffDuration string \`yaml:"standoff_duration"\`` to `RuntimeConfig` in `internal/config/loader.go`
+- [x] T002 [P] Update `ValidateChannelsConfig` to return an error when `owner_id` is empty, and update `ValidateRuntimeConfig` to call `time.ParseDuration(cfg.StandoffDuration)` and return an error on failure (treat empty string as valid — default to `"1h"` at startup) in `internal/config/validator.go`
+- [x] T003 [P] Add `owner_id: "111222333"` (replace 111222333 with actual Telegram profile ID) field under the `telegram:` section in `config/channels.yml` and add `standoff_duration: "1h"` field in `config/runtime.yml`
+- [x] T004 [P] Remove the `Owner() (AllowlistEntry, bool)` method from `internal/gateway/allowlist.go` and delete all corresponding test cases in `internal/gateway/allowlist_test.go`
 
 **Checkpoint**: `go build ./...` passes. Config loader and allowlist compile with the new fields and without `Owner()`.
 
