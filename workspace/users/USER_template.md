@@ -1,6 +1,6 @@
 # User Profile Template
 
-<!-- Copy this file to USER_<telegram_user_id>.md and fill in the details. -->
+<!-- Copy this file to USER_<platform>_<sender_id>.md and fill in the details. -->
 <!-- The gateway resolves sender IDs to this file at authentication time. -->
 
 ## Identity

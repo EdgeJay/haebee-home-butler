@@ -44,12 +44,8 @@ Artifacts reviewed:
      user profile filenames.
   ✅ specs/001-gateway/research.md              — No impact.
   ✅ specs/001-gateway/spec.md                  — No impact.
-  ⚠ specs/003-user-auth-permissions/spec.md    — References `USER_<sender_id>.md`
-     throughout. These are addressed by feature 004-user-file-channel-prefix, which
-     has a FR-006/FR-007 requirement to update all such references. No immediate
-     action required here; the 004 feature carries the remediation.
-  ✅ specs/004-user-file-channel-prefix/spec.md — Already uses the new
-     `USER_tg_<sender_id>.md` pattern. Consistent with this amendment.
+  ✅ specs/003-user-auth-permissions/spec.md    — Updated to use
+     `USER_<platform>_<sender_id>.md` throughout as part of the 003 feature plan.
 
 Follow-up TODOs:
   ⚠ specs/001-gateway/research.md §1 (Telegram long-poll vs webhook): The webhook
