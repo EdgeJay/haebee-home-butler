@@ -16,7 +16,7 @@ type Config struct {
 	// Port is the TCP port the HTTP server listens on.
 	Port int
 
-	// WorkspaceUsersDir is the path to the directory containing USER_<id>.md files
+	// WorkspaceUsersDir is the path to the directory containing USER_<platform>_<sender_id>.md files
 	// (typically "workspace/users").
 	WorkspaceUsersDir string
 
