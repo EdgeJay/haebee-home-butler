@@ -16,12 +16,14 @@ const unsupportedTypeNotice = "Sorry, I can only handle text messages right now.
 
 // Router executes the authentication and dispatch pipeline for inbound messages.
 type Router struct {
-	allowlist    *Allowlist
-	sessions     *SessionStore
-	resolver     *users.Resolver
-	loop         AgentLoop
-	pendingStore *PendingStore
-	logger       *slog.Logger
+	allowlist        *Allowlist
+	sessions         *SessionStore
+	resolver         *users.Resolver
+	loop             AgentLoop
+	pendingStore     *PendingStore
+	ownerID          string
+	standoffDuration time.Duration
+	logger           *slog.Logger
 }
 
 // NewRouter constructs a Router with the given dependencies.
@@ -31,15 +33,19 @@ func NewRouter(
 	resolver *users.Resolver,
 	loop AgentLoop,
 	pendingStore *PendingStore,
+	ownerID string,
+	standoffDuration time.Duration,
 	logger *slog.Logger,
 ) *Router {
 	return &Router{
-		allowlist:    allowlist,
-		sessions:     sessions,
-		resolver:     resolver,
-		loop:         loop,
-		pendingStore: pendingStore,
-		logger:       logger,
+		allowlist:        allowlist,
+		sessions:         sessions,
+		resolver:         resolver,
+		loop:             loop,
+		pendingStore:     pendingStore,
+		ownerID:          ownerID,
+		standoffDuration: standoffDuration,
+		logger:           logger,
 	}
 }
 
@@ -120,7 +126,8 @@ func (r *Router) Route(ctx context.Context, msg InboundMessage, adapter ChannelA
 	)
 
 	// Step 3: User profile resolution.
-	profile := r.resolver.Resolve(msg.SenderID)
+	isOwner := msg.SenderID == r.ownerID
+	profile := r.resolver.Resolve(msg.SenderID, msg.ChannelType, isOwner)
 
 	r.logger.Info("user profile resolved",
 		slog.String("component", component),

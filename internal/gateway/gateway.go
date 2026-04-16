@@ -32,6 +32,11 @@ type Config struct {
 	// ReloadInterval controls how often the allowlist watcher polls channels.yml.
 	// Values <= 0 fall back to the 10 s default inside WatchFile.
 	ReloadInterval time.Duration
+
+	// StandoffDuration is the minimum time between owner alerts for the same
+	// unauthorised sender. Parsed from runtime.yml standoff_duration. Zero means
+	// no standoff (alert on every message).
+	StandoffDuration time.Duration
 }
 
 // Gateway wires the HTTP server, channel adapters, and the authentication router together.
@@ -53,7 +58,7 @@ func New(cfg Config, logger *slog.Logger, loop AgentLoop) *Gateway {
 	sessions := NewSessionStore()
 	pendingStore := NewPendingStore()
 	resolver := users.NewResolver(cfg.WorkspaceUsersDir, logger)
-	router := NewRouter(allowlist, sessions, resolver, loop, pendingStore, logger)
+	router := NewRouter(allowlist, sessions, resolver, loop, pendingStore, cfg.Channels.Telegram.OwnerID, cfg.StandoffDuration, logger)
 
 	addr := fmt.Sprintf(":%d", cfg.Port)
 	return &Gateway{

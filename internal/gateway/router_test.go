@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/EdgeJay/haebee-home-butler/internal/config"
 	"github.com/EdgeJay/haebee-home-butler/internal/users"
@@ -56,7 +57,7 @@ func newTestRouterWithStore(t *testing.T, entries []config.AllowlistEntry, loop 
 	pendingStore := NewPendingStore()
 	resolver := users.NewResolver(t.TempDir(), slog.New(slog.NewTextHandler(io.Discard, nil)))
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	return NewRouter(allowlist, sessions, resolver, loop, pendingStore, logger), pendingStore
+	return NewRouter(allowlist, sessions, resolver, loop, pendingStore, "", time.Hour, logger), pendingStore
 }
 
 func newTestRouter(t *testing.T, entries []config.AllowlistEntry, loop AgentLoop) *Router {
