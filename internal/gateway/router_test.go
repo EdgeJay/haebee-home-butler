@@ -19,7 +19,7 @@ type stubAdapter struct {
 	mu      sync.Mutex
 	sent    []stubSentCall
 	sendErr error
-	channel string
+	channel config.ChannelType
 }
 
 type stubSentCall struct {
@@ -37,8 +37,8 @@ func (a *stubAdapter) Send(_ context.Context, senderID string, resp Response) er
 	a.mu.Unlock()
 	return a.sendErr
 }
-func (a *stubAdapter) ChannelType() string { return a.channel }
-func (a *stubAdapter) Healthy() bool       { return true }
+func (a *stubAdapter) ChannelType() config.ChannelType { return a.channel }
+func (a *stubAdapter) Healthy() bool                   { return true }
 
 // compile-time check that stubAdapter satisfies ChannelAdapter.
 var _ ChannelAdapter = (*stubAdapter)(nil)
@@ -57,7 +57,16 @@ func newTestRouterWithStore(t *testing.T, entries []config.AllowlistEntry, loop 
 	pendingStore := NewPendingStore()
 	resolver := users.NewResolver(t.TempDir(), slog.New(slog.NewTextHandler(io.Discard, nil)))
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	return NewRouter(allowlist, sessions, resolver, loop, pendingStore, "", time.Hour, logger), pendingStore
+	return NewRouter(
+		allowlist,
+		sessions,
+		resolver,
+		loop,
+		pendingStore,
+		map[config.ChannelType]string{config.ChannelTelegram: ""},
+		time.Hour,
+		logger,
+	), pendingStore
 }
 
 func newTestRouter(t *testing.T, entries []config.AllowlistEntry, loop AgentLoop) *Router {
@@ -66,7 +75,7 @@ func newTestRouter(t *testing.T, entries []config.AllowlistEntry, loop AgentLoop
 	return r
 }
 
-func newInboundMsg(senderID, channelType string) InboundMessage {
+func newInboundMsg(senderID string, channelType config.ChannelType) InboundMessage {
 	return InboundMessage{
 		ID:          "upd-1",
 		SenderID:    senderID,

@@ -5,14 +5,16 @@ import (
 	"strings"
 	"sync"
 	"testing"
+
+	"github.com/EdgeJay/haebee-home-butler/internal/config"
 )
 
 func TestSessionStore_GetOrCreate_NewSession(t *testing.T) {
 	store := NewSessionStore()
-	s := store.GetOrCreate("telegram", "user123")
+	s := store.GetOrCreate(config.ChannelTelegram, "user123")
 
-	if s.ChannelType != "telegram" {
-		t.Errorf("ChannelType: want %q, got %q", "telegram", s.ChannelType)
+	if s.ChannelType != config.ChannelTelegram {
+		t.Errorf("ChannelType: want %q, got %q", config.ChannelTelegram, s.ChannelType)
 	}
 	if s.SenderID != "user123" {
 		t.Errorf("SenderID: want %q, got %q", "user123", s.SenderID)
@@ -27,7 +29,7 @@ func TestSessionStore_GetOrCreate_NewSession(t *testing.T) {
 
 func TestSessionStore_GetOrCreate_IDFormat(t *testing.T) {
 	store := NewSessionStore()
-	s := store.GetOrCreate("telegram", "user42")
+	s := store.GetOrCreate(config.ChannelTelegram, "user42")
 
 	// Expected format: "<channelType>-<senderID>-<epoch>"
 	want := "telegram-user42-"
@@ -45,8 +47,8 @@ func TestSessionStore_GetOrCreate_IDFormat(t *testing.T) {
 
 func TestSessionStore_GetOrCreate_ReturnsSameSession(t *testing.T) {
 	store := NewSessionStore()
-	first := store.GetOrCreate("telegram", "user99")
-	second := store.GetOrCreate("telegram", "user99")
+	first := store.GetOrCreate(config.ChannelTelegram, "user99")
+	second := store.GetOrCreate(config.ChannelTelegram, "user99")
 
 	if first.ID != second.ID {
 		t.Errorf("expected same session ID on second call: got %q then %q", first.ID, second.ID)
@@ -55,8 +57,8 @@ func TestSessionStore_GetOrCreate_ReturnsSameSession(t *testing.T) {
 
 func TestSessionStore_GetOrCreate_DifferentSenders(t *testing.T) {
 	store := NewSessionStore()
-	a := store.GetOrCreate("telegram", "alice")
-	b := store.GetOrCreate("telegram", "bob")
+	a := store.GetOrCreate(config.ChannelTelegram, "alice")
+	b := store.GetOrCreate(config.ChannelTelegram, "bob")
 
 	if a.ID == b.ID {
 		t.Errorf("different senders must not share a session ID: both got %q", a.ID)
@@ -65,7 +67,7 @@ func TestSessionStore_GetOrCreate_DifferentSenders(t *testing.T) {
 
 func TestSessionStore_GetOrCreate_DifferentChannels(t *testing.T) {
 	store := NewSessionStore()
-	tg := store.GetOrCreate("telegram", "user1")
+	tg := store.GetOrCreate(config.ChannelTelegram, "user1")
 	other := store.GetOrCreate("slack", "user1")
 
 	if tg.ID == other.ID {

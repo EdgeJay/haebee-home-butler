@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/EdgeJay/haebee-home-butler/internal/config"
 	"github.com/EdgeJay/haebee-home-butler/internal/users"
 )
 
@@ -21,7 +22,7 @@ type Router struct {
 	resolver         *users.Resolver
 	loop             AgentLoop
 	pendingStore     *PendingStore
-	ownerID          string
+	ownerIDs         map[config.ChannelType]string // channel type → owner sender ID
 	standoffDuration time.Duration
 	logger           *slog.Logger
 }
@@ -33,7 +34,7 @@ func NewRouter(
 	resolver *users.Resolver,
 	loop AgentLoop,
 	pendingStore *PendingStore,
-	ownerID string,
+	ownerIDs map[config.ChannelType]string,
 	standoffDuration time.Duration,
 	logger *slog.Logger,
 ) *Router {
@@ -43,7 +44,7 @@ func NewRouter(
 		resolver:         resolver,
 		loop:             loop,
 		pendingStore:     pendingStore,
-		ownerID:          ownerID,
+		ownerIDs:         ownerIDs,
 		standoffDuration: standoffDuration,
 		logger:           logger,
 	}
@@ -58,7 +59,7 @@ func (r *Router) Route(ctx context.Context, msg InboundMessage, adapter ChannelA
 	r.logger.Info("inbound message received",
 		slog.String("component", component),
 		slog.String("user_id", msg.SenderID),
-		slog.String("channel_type", msg.ChannelType),
+		slog.String("channel_type", msg.ChannelType.String()),
 		slog.String("message_id", msg.ID),
 		slog.String("message_type", string(msg.MessageType)),
 	)
@@ -69,7 +70,7 @@ func (r *Router) Route(ctx context.Context, msg InboundMessage, adapter ChannelA
 		r.logger.Warn("unsupported message type received",
 			slog.String("component", component),
 			slog.String("user_id", msg.SenderID),
-			slog.String("channel_type", msg.ChannelType),
+			slog.String("channel_type", msg.ChannelType.String()),
 			slog.String("message_type", string(msg.MessageType)),
 		)
 		notice := Response{Text: unsupportedTypeNotice}
@@ -88,24 +89,24 @@ func (r *Router) Route(ctx context.Context, msg InboundMessage, adapter ChannelA
 		r.logger.Warn("authentication failed: sender not in allowlist",
 			slog.String("component", component),
 			slog.String("user_id", msg.SenderID),
-			slog.String("channel_type", msg.ChannelType),
+			slog.String("channel_type", msg.ChannelType.String()),
 		)
 
 		// Track the pending sender and send a holding reply; never dispatch to the agent loop.
-		_, isNew := r.pendingStore.Upsert(msg.ChannelType, msg.SenderID, msg.SenderName)
+		_, isNew := r.pendingStore.Upsert(msg.ChannelType.String(), msg.SenderID, msg.SenderName)
 
 		reply := Response{Text: holdingReply}
 		if err := adapter.Send(ctx, msg.SenderID, reply); err != nil {
 			r.logger.Error("failed to send holding reply to pending sender",
 				slog.String("component", component),
 				slog.String("user_id", msg.SenderID),
-				slog.String("channel_type", msg.ChannelType),
+				slog.String("channel_type", msg.ChannelType.String()),
 				slog.String("error", err.Error()),
 			)
 		}
 
 		// Owner notification for new pending senders is handled in T006 (US1)
-		// once ownerID is wired into the Router struct.
+		// once ownerIDs is wired into the Router struct.
 		_ = isNew
 		return
 	}
@@ -113,7 +114,7 @@ func (r *Router) Route(ctx context.Context, msg InboundMessage, adapter ChannelA
 	r.logger.Info("authentication passed",
 		slog.String("component", component),
 		slog.String("user_id", msg.SenderID),
-		slog.String("channel_type", msg.ChannelType),
+		slog.String("channel_type", msg.ChannelType.String()),
 	)
 
 	// Step 2: Session lookup or creation.
@@ -126,7 +127,7 @@ func (r *Router) Route(ctx context.Context, msg InboundMessage, adapter ChannelA
 	)
 
 	// Step 3: User profile resolution.
-	isOwner := msg.SenderID == r.ownerID
+	isOwner := msg.SenderID == r.ownerIDs[msg.ChannelType]
 	profile := r.resolver.Resolve(msg.SenderID, msg.ChannelType, isOwner)
 
 	r.logger.Info("user profile resolved",

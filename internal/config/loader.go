@@ -9,6 +9,16 @@ import (
 	"go.yaml.in/yaml/v4"
 )
 
+type ChannelType string
+
+func (ct ChannelType) String() string {
+	return string(ct)
+}
+
+const (
+	ChannelTelegram ChannelType = "telegram"
+)
+
 // RuntimeConfig holds gateway operational settings loaded from config/runtime.yml.
 type RuntimeConfig struct {
 	GatewayPort          int    `yaml:"gateway_port"`
@@ -32,9 +42,9 @@ type TelegramConfig struct {
 
 // AllowlistEntry is a single permitted sender entry loaded from channels.yml.
 type AllowlistEntry struct {
-	SenderID    string `yaml:"sender_id"`
-	ChannelType string `yaml:"channel_type"`
-	Label       string `yaml:"label"`
+	SenderID    string      `yaml:"sender_id"`
+	ChannelType ChannelType `yaml:"channel_type"`
+	Label       string      `yaml:"label"`
 }
 
 var envVarPattern = regexp.MustCompile(`\$\{([A-Za-z_][A-Za-z0-9_]*)\}`)
