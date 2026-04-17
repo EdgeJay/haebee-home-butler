@@ -11,9 +11,6 @@ import (
 	"github.com/EdgeJay/haebee-home-butler/internal/users"
 )
 
-// holdingReply is the message sent to an unauthenticated sender whose request is pending approval.
-const holdingReply = "Hey there stranger! Your request is being checked by my boss and pending approval. You will be notified once access is granted, so hang in there!"
-
 // unsupportedTypeNotice is the message sent when a sender's message type cannot be handled.
 const unsupportedTypeNotice = "Sorry, I can only handle text messages right now. Please send a text message and I'll be happy to help!"
 
@@ -92,30 +89,39 @@ func (r *Router) Route(ctx context.Context, msg InboundMessage, adapter ChannelA
 		return
 	}
 
-	// Step 2: Allowlist check.
+	// Step 2: Allowlist check — silently drop unauthorised senders; alert owner per standoff window (FR-015).
 	if !r.allowlist.Contains(msg.SenderID, msg.ChannelType) {
-		r.logger.Warn("authentication failed: sender not in allowlist",
+		now := time.Now()
+		r.logger.Warn("unauthorised sender rejected",
 			slog.String("component", component),
-			slog.String("user_id", msg.SenderID),
+			slog.String("sender_id", msg.SenderID),
 			slog.String("channel_type", msg.ChannelType.String()),
+			slog.Time("timestamp", now),
 		)
 
-		// Track the pending sender and send a holding reply; never dispatch to the agent loop.
-		_, isNew := r.pendingStore.Upsert(msg.ChannelType, msg.SenderID, msg.SenderName)
+		entry, _ := r.pendingStore.Upsert(msg.ChannelType, msg.SenderID, msg.SenderName)
 
-		reply := Response{Text: holdingReply}
-		if err := adapter.Send(ctx, msg.SenderID, reply); err != nil {
-			r.logger.Error("failed to send holding reply to pending sender",
+		shouldAlert := entry.LastAlertedAt == nil || time.Since(*entry.LastAlertedAt) > r.standoffDuration
+		if shouldAlert {
+			ownerID := r.ownerIDs[msg.ChannelType]
+			if ownerID != "" {
+				alertText := fmt.Sprintf("Alert: unauthorised sender %s (%s) attempted contact at %s", msg.SenderName, msg.SenderID, now.Format(time.RFC3339))
+				if err := adapter.Send(ctx, ownerID, Response{Text: alertText}); err != nil {
+					r.logger.Error("failed to send unauthorised-sender alert to owner",
+						slog.String("component", component),
+						slog.String("sender_id", msg.SenderID),
+						slog.String("error", err.Error()),
+					)
+				}
+			}
+			entry.LastAlertedAt = &now
+		} else {
+			r.logger.Warn("unauthorised sender within standoff window; suppressing owner alert",
 				slog.String("component", component),
-				slog.String("user_id", msg.SenderID),
-				slog.String("channel_type", msg.ChannelType.String()),
-				slog.String("error", err.Error()),
+				slog.String("sender_id", msg.SenderID),
+				slog.Time("timestamp", now),
 			)
 		}
-
-		// Owner notification for new pending senders is handled in T006 (US1)
-		// once ownerIDs is wired into the Router struct.
-		_ = isNew
 		return
 	}
 
