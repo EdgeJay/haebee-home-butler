@@ -18,12 +18,13 @@ const (
 
 // PendingRequest tracks an unauthenticated sender placed in the onboarding hold state.
 type PendingRequest struct {
-	SenderID     string
-	ChannelType  config.ChannelType
-	SenderName   string
-	FirstSeenAt  time.Time
-	MessageCount int
-	State        PendingState
+	SenderID      string
+	ChannelType   config.ChannelType
+	SenderName    string
+	FirstSeenAt   time.Time
+	MessageCount  int
+	State         PendingState
+	LastAlertedAt *time.Time
 }
 
 // PendingStore holds in-memory pending requests keyed by (channelType, senderID).
@@ -53,12 +54,13 @@ func (p *PendingStore) Upsert(channelType config.ChannelType, senderID, senderNa
 	}
 
 	entry := &PendingRequest{
-		SenderID:     senderID,
-		ChannelType:  channelType,
-		SenderName:   senderName,
-		FirstSeenAt:  time.Now(),
-		MessageCount: 1,
-		State:        PendingStatePending,
+		SenderID:      senderID,
+		ChannelType:   channelType,
+		SenderName:    senderName,
+		FirstSeenAt:   time.Now(),
+		MessageCount:  1,
+		State:         PendingStatePending,
+		LastAlertedAt: nil,
 	}
 	p.pending[key] = entry
 	return entry, true

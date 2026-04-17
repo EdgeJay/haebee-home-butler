@@ -89,9 +89,9 @@ func newInboundMsg(senderID string, channelType config.ChannelType) InboundMessa
 
 // --- Tests ---
 
-func TestRouter_Route_AllowlistMiss_HoldingReplyNoDispatch(t *testing.T) {
+func TestRouter_Route_AllowlistMiss_SilentDropNoDispatch(t *testing.T) {
 	loop := &StubAgentLoop{}
-	router, pendingStore := newTestRouterWithStore(t, nil, loop) // empty allowlist
+	router, pendingStore := newTestRouterWithStore(t, nil, loop) // empty allowlist, no owner
 	adapter := &stubAdapter{channel: "telegram"}
 
 	router.Route(context.Background(), newInboundMsg("unknown", "telegram"), adapter)
@@ -101,15 +101,9 @@ func TestRouter_Route_AllowlistMiss_HoldingReplyNoDispatch(t *testing.T) {
 		t.Errorf("Dispatch must not be called for unlisted sender: got %d call(s)", len(loop.Calls))
 	}
 
-	// Holding reply sent to the unknown sender.
-	if len(adapter.sent) != 1 {
-		t.Fatalf("expected 1 holding-reply Send call for unlisted sender, got %d", len(adapter.sent))
-	}
-	if adapter.sent[0].senderID != "unknown" {
-		t.Errorf("holding reply senderID: want %q, got %q", "unknown", adapter.sent[0].senderID)
-	}
-	if adapter.sent[0].response.Text == "" {
-		t.Error("holding reply text must not be empty")
+	// No reply to the unauthorised sender (silent drop per T015/FR-015).
+	if len(adapter.sent) != 0 {
+		t.Errorf("no message must be sent to the unauthorised sender: got %d send(s)", len(adapter.sent))
 	}
 
 	// PendingStore has an entry for the sender.
@@ -126,11 +120,10 @@ func TestRouter_Route_AllowlistMiss_HoldingReplyNoDispatch(t *testing.T) {
 }
 
 // TestRouter_Route_PendingMessageCount_Incremented verifies that MessageCount rises on every
-// subsequent message from a pending sender, dispatch is still skipped, and only one holding
-// reply is sent per call (owner is not re-notified after first contact).
+// subsequent message from a pending sender and dispatch is never called.
 func TestRouter_Route_PendingMessageCount_Incremented(t *testing.T) {
 	loop := &StubAgentLoop{}
-	router, pendingStore := newTestRouterWithStore(t, nil, loop)
+	router, pendingStore := newTestRouterWithStore(t, nil, loop) // no owner configured
 	adapter := &stubAdapter{channel: "telegram"}
 
 	router.Route(context.Background(), newInboundMsg("stranger", "telegram"), adapter) // first
@@ -149,37 +142,37 @@ func TestRouter_Route_PendingMessageCount_Incremented(t *testing.T) {
 		t.Errorf("MessageCount: want 3 after three messages, got %d", entry.MessageCount)
 	}
 
-	// Three holding replies sent (one per call), none to an owner (no owner in allowlist).
-	if len(adapter.sent) != 3 {
-		t.Errorf("expected 3 holding-reply sends (one per message), got %d", len(adapter.sent))
-	}
-	for i, s := range adapter.sent {
-		if s.senderID != "stranger" {
-			t.Errorf("sent[%d].senderID: want %q, got %q", i, "stranger", s.senderID)
-		}
+	// No owner configured → no sends at all (sender is silently dropped).
+	if len(adapter.sent) != 0 {
+		t.Errorf("expected 0 sends (no owner configured), got %d", len(adapter.sent))
 	}
 }
 
-// TestRouter_Route_OwnerNotifiedOnFirstContact verifies that the unknown sender receives a
-// holding reply. Owner notification via ownerID is wired in T006 (US1) and tested there.
-func TestRouter_Route_OwnerNotifiedOnFirstContact(t *testing.T) {
+// TestRouter_Route_OwnerAlertedOnFirstContact verifies that when an ownerID is configured,
+// the owner receives an alert on the first unauthorised contact and the sender gets no reply.
+func TestRouter_Route_OwnerAlertedOnFirstContact(t *testing.T) {
 	loop := &StubAgentLoop{}
 	entries := []config.AllowlistEntry{
-		{SenderID: "owner1", ChannelType: "telegram", Label: "owner"},
+		{SenderID: "owner1", ChannelType: "telegram"},
 	}
 	router, _ := newTestRouterWithStore(t, entries, loop)
+	// Override ownerID to "owner1" for this test.
+	router.ownerIDs[config.ChannelTelegram] = "owner1"
 	adapter := &stubAdapter{channel: "telegram"}
 
 	msg := newInboundMsg("stranger", "telegram")
 	msg.SenderName = "Bob"
 	router.Route(context.Background(), msg, adapter)
 
-	// Phase 1: only the holding reply to stranger; owner notification re-added in T006.
+	// Exactly one send: the owner alert. Nothing sent to the stranger.
 	if len(adapter.sent) != 1 {
-		t.Fatalf("expected 1 send (holding reply), got %d", len(adapter.sent))
+		t.Fatalf("expected 1 send (owner alert), got %d", len(adapter.sent))
 	}
-	if adapter.sent[0].senderID != "stranger" {
-		t.Errorf("send[0].senderID: want %q, got %q", "stranger", adapter.sent[0].senderID)
+	if adapter.sent[0].senderID != "owner1" {
+		t.Errorf("alert recipient: want %q, got %q", "owner1", adapter.sent[0].senderID)
+	}
+	if adapter.sent[0].response.Text == "" {
+		t.Error("owner alert text must not be empty")
 	}
 
 	// The agent loop must not be called.
@@ -188,32 +181,31 @@ func TestRouter_Route_OwnerNotifiedOnFirstContact(t *testing.T) {
 	}
 }
 
-// TestRouter_Route_OwnerNotNotifiedOnSubsequentContact verifies that every unknown-sender
-// message produces exactly one holding reply. Owner standoff logic is implemented in T015 (US3).
-func TestRouter_Route_OwnerNotNotifiedOnSubsequentContact(t *testing.T) {
+// TestRouter_Route_OwnerNotAlertedWithinStandoffWindow verifies that within the standoff
+// window only the first unauthorised contact triggers an owner alert.
+func TestRouter_Route_OwnerNotAlertedWithinStandoffWindow(t *testing.T) {
 	loop := &StubAgentLoop{}
 	entries := []config.AllowlistEntry{
-		{SenderID: "owner1", ChannelType: "telegram", Label: "owner"},
+		{SenderID: "owner1", ChannelType: "telegram"},
 	}
 	router, _ := newTestRouterWithStore(t, entries, loop)
+	router.ownerIDs[config.ChannelTelegram] = "owner1"
 	adapter := &stubAdapter{channel: "telegram"}
 
-	router.Route(context.Background(), newInboundMsg("stranger", "telegram"), adapter) // first
-	router.Route(context.Background(), newInboundMsg("stranger", "telegram"), adapter) // second
-	router.Route(context.Background(), newInboundMsg("stranger", "telegram"), adapter) // third
+	router.Route(context.Background(), newInboundMsg("stranger", "telegram"), adapter) // first — triggers alert
+	router.Route(context.Background(), newInboundMsg("stranger", "telegram"), adapter) // second — within standoff
+	router.Route(context.Background(), newInboundMsg("stranger", "telegram"), adapter) // third — within standoff
 
 	adapter.mu.Lock()
 	totalCount := len(adapter.sent)
 	adapter.mu.Unlock()
 
-	// Phase 1: one holding reply per message, 3 total. Owner alerts added in T015.
-	if totalCount != 3 {
-		t.Errorf("total sends after 3 contacts: expected 3, got %d", totalCount)
+	// Only the first contact triggers an owner alert; subsequent ones are suppressed.
+	if totalCount != 1 {
+		t.Errorf("total sends after 3 contacts within standoff: expected 1, got %d", totalCount)
 	}
-	for i, s := range adapter.sent {
-		if s.senderID != "stranger" {
-			t.Errorf("sent[%d].senderID: want %q, got %q", i, "stranger", s.senderID)
-		}
+	if adapter.sent[0].senderID != "owner1" {
+		t.Errorf("alert recipient: want %q, got %q", "owner1", adapter.sent[0].senderID)
 	}
 }
 
