@@ -57,6 +57,7 @@ func New(cfg Config, logger *slog.Logger, loop AgentLoop) *Gateway {
 	allowlist := NewAllowlist(cfg.Channels)
 	sessions := NewSessionStore()
 	pendingStore := NewPendingStore()
+	missingProfiles := NewMissingProfileStore()
 	resolver := users.NewResolver(cfg.WorkspaceUsersDir, logger)
 	router := NewRouter(
 		allowlist,
@@ -64,10 +65,12 @@ func New(cfg Config, logger *slog.Logger, loop AgentLoop) *Gateway {
 		resolver,
 		loop,
 		pendingStore,
+		missingProfiles,
 		map[config.ChannelType]string{
 			config.ChannelTelegram: cfg.Channels.Telegram.OwnerID,
 		},
 		cfg.StandoffDuration,
+		cfg.WorkspaceUsersDir,
 		logger)
 
 	addr := fmt.Sprintf(":%d", cfg.Port)

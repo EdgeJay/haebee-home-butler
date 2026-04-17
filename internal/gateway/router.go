@@ -2,7 +2,9 @@ package gateway
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
+	"path/filepath"
 	"time"
 
 	"github.com/EdgeJay/haebee-home-butler/internal/config"
@@ -17,14 +19,16 @@ const unsupportedTypeNotice = "Sorry, I can only handle text messages right now.
 
 // Router executes the authentication and dispatch pipeline for inbound messages.
 type Router struct {
-	allowlist        *Allowlist
-	sessions         *SessionStore
-	resolver         *users.Resolver
-	loop             AgentLoop
-	pendingStore     *PendingStore
-	ownerIDs         map[config.ChannelType]string // channel type → owner sender ID
-	standoffDuration time.Duration
-	logger           *slog.Logger
+	allowlist         *Allowlist
+	sessions          *SessionStore
+	resolver          *users.Resolver
+	loop              AgentLoop
+	pendingStore      *PendingStore
+	missingProfiles   *MissingProfileStore
+	ownerIDs          map[config.ChannelType]string // channel type → owner sender ID
+	standoffDuration  time.Duration
+	workspaceUsersDir string
+	logger            *slog.Logger
 }
 
 // NewRouter constructs a Router with the given dependencies.
@@ -34,19 +38,23 @@ func NewRouter(
 	resolver *users.Resolver,
 	loop AgentLoop,
 	pendingStore *PendingStore,
+	missingProfiles *MissingProfileStore,
 	ownerIDs map[config.ChannelType]string,
 	standoffDuration time.Duration,
+	workspaceUsersDir string,
 	logger *slog.Logger,
 ) *Router {
 	return &Router{
-		allowlist:        allowlist,
-		sessions:         sessions,
-		resolver:         resolver,
-		loop:             loop,
-		pendingStore:     pendingStore,
-		ownerIDs:         ownerIDs,
-		standoffDuration: standoffDuration,
-		logger:           logger,
+		allowlist:         allowlist,
+		sessions:          sessions,
+		resolver:          resolver,
+		loop:              loop,
+		pendingStore:      pendingStore,
+		missingProfiles:   missingProfiles,
+		ownerIDs:          ownerIDs,
+		standoffDuration:  standoffDuration,
+		workspaceUsersDir: workspaceUsersDir,
+		logger:            logger,
 	}
 }
 
@@ -136,6 +144,30 @@ func (r *Router) Route(ctx context.Context, msg InboundMessage, adapter ChannelA
 		slog.String("session_id", session.ID),
 		slog.String("role", string(profile.Role)),
 	)
+
+	// Missing-profile owner alert for allowed non-owner senders (FR-016).
+	if !isOwner {
+		if profile.Permissions == nil {
+			if !r.missingProfiles.HasAlerted(msg.ChannelType, msg.SenderID) {
+				expectedPath := filepath.Join(r.workspaceUsersDir, "USER_"+msg.ChannelType.String()+"_"+msg.SenderID+".md")
+				ownerID := r.ownerIDs[msg.ChannelType]
+				if ownerID != "" {
+					alertText := fmt.Sprintf("Alert: allowed sender %s (%s) has no profile file. Expected: %s", msg.SenderName, msg.SenderID, expectedPath)
+					if err := adapter.Send(ctx, ownerID, Response{Text: alertText}); err != nil {
+						r.logger.Error("failed to send missing-profile alert to owner",
+							slog.String("component", component),
+							slog.String("sender_id", msg.SenderID),
+							slog.String("session_id", session.ID),
+							slog.String("error", err.Error()),
+						)
+					}
+				}
+				r.missingProfiles.MarkAlerted(msg.ChannelType, msg.SenderID)
+			}
+		} else {
+			r.missingProfiles.Clear(msg.ChannelType, msg.SenderID)
+		}
+	}
 
 	// Step 4: Build the authenticated message and dispatch to the agent loop.
 	authMsg := AuthenticatedMessage{
