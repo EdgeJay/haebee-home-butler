@@ -3,11 +3,13 @@ package gateway
 import (
 	"sync"
 	"testing"
+
+	"github.com/EdgeJay/haebee-home-butler/internal/config"
 )
 
 func TestPendingStore_Upsert_NewEntry(t *testing.T) {
 	store := NewPendingStore()
-	entry, created := store.Upsert("telegram", "user1", "Alice")
+	entry, created := store.Upsert(config.ChannelTelegram, "user1", "Alice")
 
 	if !created {
 		t.Error("first Upsert must return created=true")
@@ -15,8 +17,8 @@ func TestPendingStore_Upsert_NewEntry(t *testing.T) {
 	if entry.SenderID != "user1" {
 		t.Errorf("SenderID: want %q, got %q", "user1", entry.SenderID)
 	}
-	if entry.ChannelType != "telegram" {
-		t.Errorf("ChannelType: want %q, got %q", "telegram", entry.ChannelType)
+	if entry.ChannelType != config.ChannelTelegram {
+		t.Errorf("ChannelType: want %q, got %q", config.ChannelTelegram, entry.ChannelType)
 	}
 	if entry.SenderName != "Alice" {
 		t.Errorf("SenderName: want %q, got %q", "Alice", entry.SenderName)
@@ -34,8 +36,8 @@ func TestPendingStore_Upsert_NewEntry(t *testing.T) {
 
 func TestPendingStore_Upsert_ExistingEntryIncrementsCount(t *testing.T) {
 	store := NewPendingStore()
-	store.Upsert("telegram", "user1", "Alice")
-	entry, created := store.Upsert("telegram", "user1", "Alice")
+	store.Upsert(config.ChannelTelegram, "user1", "Alice")
+	entry, created := store.Upsert(config.ChannelTelegram, "user1", "Alice")
 
 	if created {
 		t.Error("second Upsert must return created=false")
@@ -48,7 +50,7 @@ func TestPendingStore_Upsert_ExistingEntryIncrementsCount(t *testing.T) {
 func TestPendingStore_Upsert_MultipleMessages(t *testing.T) {
 	store := NewPendingStore()
 	for i := range 5 {
-		entry, created := store.Upsert("telegram", "user1", "Alice")
+		entry, created := store.Upsert(config.ChannelTelegram, "user1", "Alice")
 		if i == 0 && !created {
 			t.Error("first Upsert must return created=true")
 		}
@@ -63,10 +65,10 @@ func TestPendingStore_Upsert_MultipleMessages(t *testing.T) {
 
 func TestPendingStore_Upsert_DifferentSendersAreIndependent(t *testing.T) {
 	store := NewPendingStore()
-	store.Upsert("telegram", "user1", "Alice")
-	store.Upsert("telegram", "user1", "Alice")
+	store.Upsert(config.ChannelTelegram, "user1", "Alice")
+	store.Upsert(config.ChannelTelegram, "user1", "Alice")
 
-	e2, created := store.Upsert("telegram", "user2", "Bob")
+	e2, created := store.Upsert(config.ChannelTelegram, "user2", "Bob")
 	if !created {
 		t.Error("first Upsert for a new sender must return created=true")
 	}
@@ -77,7 +79,7 @@ func TestPendingStore_Upsert_DifferentSendersAreIndependent(t *testing.T) {
 
 func TestPendingStore_Upsert_DifferentChannelsSameSenderAreIndependent(t *testing.T) {
 	store := NewPendingStore()
-	store.Upsert("telegram", "user1", "Alice")
+	store.Upsert(config.ChannelTelegram, "user1", "Alice")
 
 	e2, created := store.Upsert("slack", "user1", "Alice")
 	if !created {
@@ -90,9 +92,9 @@ func TestPendingStore_Upsert_DifferentChannelsSameSenderAreIndependent(t *testin
 
 func TestPendingStore_Get_ExistingEntry(t *testing.T) {
 	store := NewPendingStore()
-	store.Upsert("telegram", "user1", "Alice")
+	store.Upsert(config.ChannelTelegram, "user1", "Alice")
 
-	entry, ok := store.Get("telegram", "user1")
+	entry, ok := store.Get(config.ChannelTelegram, "user1")
 	if !ok {
 		t.Fatal("Get must return true for an existing entry")
 	}
@@ -104,7 +106,7 @@ func TestPendingStore_Get_ExistingEntry(t *testing.T) {
 func TestPendingStore_Get_MissingEntry(t *testing.T) {
 	store := NewPendingStore()
 
-	_, ok := store.Get("telegram", "nobody")
+	_, ok := store.Get(config.ChannelTelegram, "nobody")
 	if ok {
 		t.Error("Get must return false for a missing entry")
 	}
@@ -124,18 +126,29 @@ func TestPendingStore_Concurrent(t *testing.T) {
 			if idx%2 == 1 {
 				senderID = "unique"
 			}
-			store.Upsert("telegram", senderID, "TestUser")
-			store.Get("telegram", senderID)
+			store.Upsert(config.ChannelTelegram, senderID, "TestUser")
+			store.Get(config.ChannelTelegram, senderID)
 		}(i)
 	}
 	wg.Wait()
 
-	entry, ok := store.Get("telegram", "shared")
+	entry, ok := store.Get(config.ChannelTelegram, "shared")
 	if !ok {
 		t.Fatal("shared entry must exist after concurrent Upserts")
 	}
 	// Even goroutines (25 of them) all called Upsert("shared").
 	if entry.MessageCount != 25 {
 		t.Errorf("shared MessageCount: want 25, got %d", entry.MessageCount)
+	}
+}
+
+func TestPendingStore_Upsert_LastAlertedAtStartsNil(t *testing.T) {
+	store := NewPendingStore()
+	entry, created := store.Upsert(config.ChannelTelegram, "user1", "Alice")
+	if !created {
+		t.Fatal("expected created=true on first Upsert")
+	}
+	if entry.LastAlertedAt != nil {
+		t.Errorf("LastAlertedAt must be nil on new entry, got %v", entry.LastAlertedAt)
 	}
 }

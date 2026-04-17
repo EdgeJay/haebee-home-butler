@@ -3,6 +3,7 @@ package gateway
 import (
 	"time"
 
+	"github.com/EdgeJay/haebee-home-butler/internal/config"
 	"github.com/EdgeJay/haebee-home-butler/internal/users"
 )
 
@@ -22,7 +23,7 @@ type InboundMessage struct {
 	ID string
 
 	// ChannelType is the channel origin identifier (e.g., "telegram").
-	ChannelType string
+	ChannelType config.ChannelType
 
 	// SenderID is the stable, channel-native identifier for the sender.
 	SenderID string

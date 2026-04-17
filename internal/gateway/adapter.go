@@ -3,6 +3,8 @@ package gateway
 import (
 	"context"
 	"net/http"
+
+	"github.com/EdgeJay/haebee-home-butler/internal/config"
 )
 
 // ChannelAdapter connects the gateway to a single messaging channel.
@@ -24,7 +26,7 @@ type ChannelAdapter interface {
 
 	// ChannelType returns a stable identifier for this channel (e.g., "telegram").
 	// Used for session keying and log labelling.
-	ChannelType() string
+	ChannelType() config.ChannelType
 
 	// Healthy reports whether the adapter has functioning channel connectivity.
 	// Called by the /health handler. Must not make a network call.

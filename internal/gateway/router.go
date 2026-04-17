@@ -2,26 +2,30 @@ package gateway
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
+	"path/filepath"
 	"time"
 
+	"github.com/EdgeJay/haebee-home-butler/internal/config"
 	"github.com/EdgeJay/haebee-home-butler/internal/users"
 )
-
-// holdingReply is the message sent to an unauthenticated sender whose request is pending approval.
-const holdingReply = "Hey there stranger! Your request is being checked by my boss and pending approval. You will be notified once access is granted, so hang in there!"
 
 // unsupportedTypeNotice is the message sent when a sender's message type cannot be handled.
 const unsupportedTypeNotice = "Sorry, I can only handle text messages right now. Please send a text message and I'll be happy to help!"
 
 // Router executes the authentication and dispatch pipeline for inbound messages.
 type Router struct {
-	allowlist    *Allowlist
-	sessions     *SessionStore
-	resolver     *users.Resolver
-	loop         AgentLoop
-	pendingStore *PendingStore
-	logger       *slog.Logger
+	allowlist         *Allowlist
+	sessions          *SessionStore
+	resolver          *users.Resolver
+	loop              AgentLoop
+	pendingStore      *PendingStore
+	missingProfiles   *MissingProfileStore
+	ownerIDs          map[config.ChannelType]string // channel type → owner sender ID
+	standoffDuration  time.Duration
+	workspaceUsersDir string
+	logger            *slog.Logger
 }
 
 // NewRouter constructs a Router with the given dependencies.
@@ -31,15 +35,23 @@ func NewRouter(
 	resolver *users.Resolver,
 	loop AgentLoop,
 	pendingStore *PendingStore,
+	missingProfiles *MissingProfileStore,
+	ownerIDs map[config.ChannelType]string,
+	standoffDuration time.Duration,
+	workspaceUsersDir string,
 	logger *slog.Logger,
 ) *Router {
 	return &Router{
-		allowlist:    allowlist,
-		sessions:     sessions,
-		resolver:     resolver,
-		loop:         loop,
-		pendingStore: pendingStore,
-		logger:       logger,
+		allowlist:         allowlist,
+		sessions:          sessions,
+		resolver:          resolver,
+		loop:              loop,
+		pendingStore:      pendingStore,
+		missingProfiles:   missingProfiles,
+		ownerIDs:          ownerIDs,
+		standoffDuration:  standoffDuration,
+		workspaceUsersDir: workspaceUsersDir,
+		logger:            logger,
 	}
 }
 
@@ -52,7 +64,7 @@ func (r *Router) Route(ctx context.Context, msg InboundMessage, adapter ChannelA
 	r.logger.Info("inbound message received",
 		slog.String("component", component),
 		slog.String("user_id", msg.SenderID),
-		slog.String("channel_type", msg.ChannelType),
+		slog.String("channel_type", msg.ChannelType.String()),
 		slog.String("message_id", msg.ID),
 		slog.String("message_type", string(msg.MessageType)),
 	)
@@ -63,7 +75,7 @@ func (r *Router) Route(ctx context.Context, msg InboundMessage, adapter ChannelA
 		r.logger.Warn("unsupported message type received",
 			slog.String("component", component),
 			slog.String("user_id", msg.SenderID),
-			slog.String("channel_type", msg.ChannelType),
+			slog.String("channel_type", msg.ChannelType.String()),
 			slog.String("message_type", string(msg.MessageType)),
 		)
 		notice := Response{Text: unsupportedTypeNotice}
@@ -77,51 +89,38 @@ func (r *Router) Route(ctx context.Context, msg InboundMessage, adapter ChannelA
 		return
 	}
 
-	// Step 2: Allowlist check.
+	// Step 2: Allowlist check — silently drop unauthorised senders; alert owner per standoff window (FR-015).
 	if !r.allowlist.Contains(msg.SenderID, msg.ChannelType) {
-		r.logger.Warn("authentication failed: sender not in allowlist",
+		now := time.Now()
+		r.logger.Warn("unauthorised sender rejected",
 			slog.String("component", component),
-			slog.String("user_id", msg.SenderID),
-			slog.String("channel_type", msg.ChannelType),
+			slog.String("sender_id", msg.SenderID),
+			slog.String("channel_type", msg.ChannelType.String()),
+			slog.Time("timestamp", now),
 		)
 
-		// Track the pending sender and send a holding reply; never dispatch to the agent loop.
-		entry, isNew := r.pendingStore.Upsert(msg.ChannelType, msg.SenderID, msg.SenderName)
+		entry, _ := r.pendingStore.Upsert(msg.ChannelType, msg.SenderID, msg.SenderName)
 
-		reply := Response{Text: holdingReply}
-		if err := adapter.Send(ctx, msg.SenderID, reply); err != nil {
-			r.logger.Error("failed to send holding reply to pending sender",
-				slog.String("component", component),
-				slog.String("user_id", msg.SenderID),
-				slog.String("channel_type", msg.ChannelType),
-				slog.String("error", err.Error()),
-			)
-		}
-
-		// On first contact only, notify the owner.
-		if isNew {
-			if owner, ok := r.allowlist.Owner(); ok {
-				senderName := entry.SenderName
-				if senderName == "" {
-					senderName = entry.SenderID
-				}
-				ownerNotice := Response{
-					Text: "New access request: " + senderName + " (" + entry.SenderID + ") via " + entry.ChannelType + " is waiting for approval.",
-				}
-				if err := adapter.Send(ctx, owner.SenderID, ownerNotice); err != nil {
-					r.logger.Error("failed to send owner notification",
+		shouldAlert := entry.LastAlertedAt == nil || time.Since(*entry.LastAlertedAt) > r.standoffDuration
+		if shouldAlert {
+			ownerID := r.ownerIDs[msg.ChannelType]
+			if ownerID != "" {
+				alertText := fmt.Sprintf("Alert: unauthorised sender %s (%s) attempted contact at %s", msg.SenderName, msg.SenderID, now.Format(time.RFC3339))
+				if err := adapter.Send(ctx, ownerID, Response{Text: alertText}); err != nil {
+					r.logger.Error("failed to send unauthorised-sender alert to owner",
 						slog.String("component", component),
-						slog.String("owner_id", owner.SenderID),
-						slog.String("pending_user_id", msg.SenderID),
+						slog.String("sender_id", msg.SenderID),
 						slog.String("error", err.Error()),
 					)
 				}
-			} else {
-				r.logger.Warn("no owner entry found in allowlist; skipping owner notification",
-					slog.String("component", component),
-					slog.String("user_id", msg.SenderID),
-				)
 			}
+			entry.LastAlertedAt = &now
+		} else {
+			r.logger.Warn("unauthorised sender within standoff window; suppressing owner alert",
+				slog.String("component", component),
+				slog.String("sender_id", msg.SenderID),
+				slog.Time("timestamp", now),
+			)
 		}
 		return
 	}
@@ -129,7 +128,7 @@ func (r *Router) Route(ctx context.Context, msg InboundMessage, adapter ChannelA
 	r.logger.Info("authentication passed",
 		slog.String("component", component),
 		slog.String("user_id", msg.SenderID),
-		slog.String("channel_type", msg.ChannelType),
+		slog.String("channel_type", msg.ChannelType.String()),
 	)
 
 	// Step 2: Session lookup or creation.
@@ -142,7 +141,8 @@ func (r *Router) Route(ctx context.Context, msg InboundMessage, adapter ChannelA
 	)
 
 	// Step 3: User profile resolution.
-	profile := r.resolver.Resolve(msg.SenderID)
+	isOwner := msg.SenderID == r.ownerIDs[msg.ChannelType]
+	profile := r.resolver.Resolve(msg.SenderID, msg.ChannelType, isOwner)
 
 	r.logger.Info("user profile resolved",
 		slog.String("component", component),
@@ -150,6 +150,30 @@ func (r *Router) Route(ctx context.Context, msg InboundMessage, adapter ChannelA
 		slog.String("session_id", session.ID),
 		slog.String("role", string(profile.Role)),
 	)
+
+	// Missing-profile owner alert for allowed non-owner senders (FR-016).
+	if !isOwner {
+		if profile.Permissions == nil {
+			if !r.missingProfiles.HasAlerted(msg.ChannelType, msg.SenderID) {
+				expectedPath := filepath.Join(r.workspaceUsersDir, "USER_"+msg.ChannelType.String()+"_"+msg.SenderID+".md")
+				ownerID := r.ownerIDs[msg.ChannelType]
+				if ownerID != "" {
+					alertText := fmt.Sprintf("Alert: allowed sender %s (%s) has no profile file. Expected: %s", msg.SenderName, msg.SenderID, expectedPath)
+					if err := adapter.Send(ctx, ownerID, Response{Text: alertText}); err != nil {
+						r.logger.Error("failed to send missing-profile alert to owner",
+							slog.String("component", component),
+							slog.String("sender_id", msg.SenderID),
+							slog.String("session_id", session.ID),
+							slog.String("error", err.Error()),
+						)
+					}
+				}
+				r.missingProfiles.MarkAlerted(msg.ChannelType, msg.SenderID)
+			}
+		} else {
+			r.missingProfiles.Clear(msg.ChannelType, msg.SenderID)
+		}
+	}
 
 	// Step 4: Build the authenticated message and dispatch to the agent loop.
 	authMsg := AuthenticatedMessage{

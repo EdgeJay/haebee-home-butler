@@ -4,12 +4,14 @@ import (
 	"fmt"
 	"sync"
 	"time"
+
+	"github.com/EdgeJay/haebee-home-butler/internal/config"
 )
 
 // Session is a stateful association between a sender and an ongoing agent loop interaction.
 type Session struct {
 	ID             string
-	ChannelType    string
+	ChannelType    config.ChannelType
 	SenderID       string
 	CreatedAt      time.Time
 	LastActivityAt time.Time
@@ -30,8 +32,8 @@ func NewSessionStore() *SessionStore {
 
 // GetOrCreate returns the existing session for (channelType, senderID), or creates and stores
 // a new one. On creation the session ID is assigned as "<channelType>-<senderID>-<epoch>".
-func (s *SessionStore) GetOrCreate(channelType, senderID string) Session {
-	key := channelType + ":" + senderID
+func (s *SessionStore) GetOrCreate(channelType config.ChannelType, senderID string) Session {
+	key := channelType.String() + ":" + senderID
 
 	s.mu.RLock()
 	existing, ok := s.sessions[key]

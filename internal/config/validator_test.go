@@ -10,6 +10,7 @@ func TestValidateRuntimeConfig(t *testing.T) {
 			GatewayPort:          8080,
 			LogLevel:             "info",
 			ConfigReloadInterval: 10,
+			StandoffDuration:     "1h",
 		}
 	}
 
@@ -76,6 +77,19 @@ func TestValidateRuntimeConfig(t *testing.T) {
 			name: "reload interval boundary valid",
 			cfg:  &RuntimeConfig{GatewayPort: 8080, LogLevel: "info", ConfigReloadInterval: 1},
 		},
+		{
+			name: "standoff duration absent is valid",
+			cfg:  &RuntimeConfig{GatewayPort: 8080, LogLevel: "info", ConfigReloadInterval: 10, StandoffDuration: ""},
+		},
+		{
+			name: "standoff duration valid",
+			cfg:  &RuntimeConfig{GatewayPort: 8080, LogLevel: "info", ConfigReloadInterval: 10, StandoffDuration: "30m"},
+		},
+		{
+			name:    "standoff duration invalid",
+			cfg:     &RuntimeConfig{GatewayPort: 8080, LogLevel: "info", ConfigReloadInterval: 10, StandoffDuration: "notaduration"},
+			wantErr: `standoff_duration "notaduration" is not a valid duration`,
+		},
 	}
 
 	for _, tt := range tests {
@@ -103,6 +117,7 @@ func TestValidateChannelsConfig(t *testing.T) {
 			Telegram: TelegramConfig{
 				Token:          "bot123:abc",
 				WebhookBaseURL: "https://example.com",
+				OwnerID:        "1234567890",
 			},
 		}
 	}
@@ -129,8 +144,18 @@ func TestValidateChannelsConfig(t *testing.T) {
 			cfg: &ChannelsConfig{Telegram: TelegramConfig{
 				Token:          "bot123:abc",
 				WebhookBaseURL: "",
+				OwnerID:        "1234567890",
 			}},
 			wantErr: "telegram.webhook_base_url must not be empty",
+		},
+		{
+			name: "empty owner_id",
+			cfg: &ChannelsConfig{Telegram: TelegramConfig{
+				Token:          "bot123:abc",
+				WebhookBaseURL: "https://example.com",
+				OwnerID:        "",
+			}},
+			wantErr: "telegram.owner_id must not be empty",
 		},
 	}
 

@@ -12,6 +12,11 @@ telegram:
   # Set the TELEGRAM_WEBHOOK_BASE_URL environment variable before starting.
   webhook_base_url: "${TELEGRAM_WEBHOOK_BASE_URL}"
 
+  # Telegram user ID of the owner (numeric, as a string).
+  # The owner receives access-request alerts and has full system permissions.
+  # Set the TELEGRAM_OWNER_ID environment variable before starting.
+  owner_id: "${TELEGRAM_OWNER_ID}"
+  
   # Allowlist of Telegram sender IDs permitted to interact with the gateway.
   # Each entry must include the numeric Telegram user ID (as a string),
   # the channel type, and an optional human-readable label for logging.

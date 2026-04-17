@@ -3,6 +3,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"time"
 )
 
 var validLogLevels = map[string]struct{}{
@@ -27,6 +28,11 @@ func ValidateRuntimeConfig(cfg *RuntimeConfig) error {
 	if cfg.ConfigReloadInterval < 1 {
 		return fmt.Errorf("runtime config: config_reload_interval %d must be at least 1 second", cfg.ConfigReloadInterval)
 	}
+	if cfg.StandoffDuration != "" {
+		if _, err := time.ParseDuration(cfg.StandoffDuration); err != nil {
+			return fmt.Errorf("runtime config: standoff_duration %q is not a valid duration: %w", cfg.StandoffDuration, err)
+		}
+	}
 	return nil
 }
 
@@ -39,6 +45,9 @@ func ValidateChannelsConfig(cfg *ChannelsConfig) error {
 	}
 	if cfg.Telegram.WebhookBaseURL == "" {
 		return errors.New("channels config: telegram.webhook_base_url must not be empty")
+	}
+	if cfg.Telegram.OwnerID == "" {
+		return errors.New("channels config: telegram.owner_id must not be empty")
 	}
 	return nil
 }
