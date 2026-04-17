@@ -103,6 +103,9 @@ func (r *Resolver) Resolve(senderID string, channelType config.ChannelType, isOw
 
 	if isOwner {
 		profile.Role = UserRoleOwner
+	} else if profile.Role == UserRoleOwner {
+		// FR-004a: a non-owner profile declaring role: owner is capped to invited.
+		profile.Role = UserRoleInvited
 	}
 
 	return profile
