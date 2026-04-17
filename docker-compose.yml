@@ -8,6 +8,7 @@ services:
     environment:
       - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
       - TELEGRAM_WEBHOOK_BASE_URL=${TELEGRAM_WEBHOOK_BASE_URL}
+      - TELEGRAM_OWNER_ID=${TELEGRAM_OWNER_ID}
     volumes:
       - ./config/runtime.yml:/app/config/runtime.yml:ro
       - ./config/channels.yml:/app/config/channels.yml:ro
