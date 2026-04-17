@@ -91,7 +91,7 @@ func TestSessionStore_GetOrCreate_Concurrent(t *testing.T) {
 			if idx%2 == 1 {
 				senderID = fmt.Sprintf("user%d", idx)
 			}
-			s := store.GetOrCreate("telegram", senderID)
+			s := store.GetOrCreate(config.ChannelTelegram, senderID)
 			ids[idx] = s.ID
 		}(i)
 	}
