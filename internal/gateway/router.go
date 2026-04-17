@@ -101,7 +101,7 @@ func (r *Router) Route(ctx context.Context, msg InboundMessage, adapter ChannelA
 		)
 
 		// Track the pending sender and send a holding reply; never dispatch to the agent loop.
-		_, isNew := r.pendingStore.Upsert(msg.ChannelType.String(), msg.SenderID, msg.SenderName)
+		_, isNew := r.pendingStore.Upsert(msg.ChannelType, msg.SenderID, msg.SenderName)
 
 		reply := Response{Text: holdingReply}
 		if err := adapter.Send(ctx, msg.SenderID, reply); err != nil {

@@ -69,7 +69,7 @@ func TestHealthHandler_AllHealthy_StatusOK(t *testing.T) {
 		t.Errorf("overall status: want %q, got %q", "ok", body.Status)
 	}
 
-	svc, ok := body.Services["telegram"]
+	svc, ok := body.Services[config.ChannelTelegram]
 	if !ok {
 		t.Fatal("services.telegram must be present")
 	}
@@ -99,7 +99,7 @@ func TestHealthHandler_DegradedAdapter_StatusDegraded(t *testing.T) {
 		t.Errorf("overall status: want %q, got %q", "degraded", body.Status)
 	}
 
-	svc, ok := body.Services["telegram"]
+	svc, ok := body.Services[config.ChannelTelegram]
 	if !ok {
 		t.Fatal("services.telegram must be present")
 	}
@@ -121,7 +121,7 @@ func TestHealthHandler_MixedAdapters_DegradedWhenAnyUnhealthy(t *testing.T) {
 	if body.Status != "degraded" {
 		t.Errorf("overall status: want %q when any adapter is unhealthy, got %q", "degraded", body.Status)
 	}
-	if body.Services["telegram"].Status != "ok" {
+	if body.Services[config.ChannelTelegram].Status != "ok" {
 		t.Errorf("healthy adapter must still report status %q", "ok")
 	}
 	if body.Services["slack"].Status != "error" {
@@ -173,7 +173,7 @@ func TestHealthHandler_HealthDetailer_WebhookRegisteredAt(t *testing.T) {
 	}
 	_, body := callHealthHandler(t, adapters)
 
-	svc := body.Services["telegram"]
+	svc := body.Services[config.ChannelTelegram]
 	if svc.WebhookRegisteredAt == "" {
 		t.Error("webhook_registered_at must be present when HealthDetailer provides a non-zero RegisteredAt")
 	}
@@ -195,7 +195,7 @@ func TestHealthHandler_HealthDetailer_ErrorField(t *testing.T) {
 	}
 	_, body := callHealthHandler(t, adapters)
 
-	svc := body.Services["telegram"]
+	svc := body.Services[config.ChannelTelegram]
 	if svc.Error == "" {
 		t.Error("error field must be present when HealthDetailer provides a non-empty Err")
 	}
