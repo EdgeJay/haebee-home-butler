@@ -63,8 +63,10 @@ func newTestRouterWithStore(t *testing.T, entries []config.AllowlistEntry, loop 
 		resolver,
 		loop,
 		pendingStore,
+		NewMissingProfileStore(),
 		map[config.ChannelType]string{config.ChannelTelegram: ""},
 		time.Hour,
+		t.TempDir(),
 		logger,
 	), pendingStore
 }
