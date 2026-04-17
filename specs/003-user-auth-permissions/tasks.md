@@ -69,8 +69,8 @@ implementation can begin until these compile cleanly.
 
 - [x] T014 [US3] Add `Platform config.ChannelType` and `LastAlertedAt *time.Time` fields to `PendingRequest` in `internal/gateway/pending.go`; update `Upsert` to accept and store `platform config.ChannelType` alongside existing parameters; ensure `LastAlertedAt` starts as `nil`
 - [x] T015 [US3] Rework the unauthorised-sender branch in `internal/gateway/router.go`: remove the `holdingReply` response to the sender entirely; call `r.pendingStore.Upsert(msg.ChannelType, msg.SenderID, msg.SenderName, msg.ChannelType)` (platform = channelType); evaluate standoff: if `entry.LastAlertedAt == nil` OR `time.Since(*entry.LastAlertedAt) > r.standoffDuration` → send alert to `r.ownerID` identifying sender ID and time of attempt, set `entry.LastAlertedAt = &now`; otherwise → structured WARN log only, no alert, no reply; log all rejection events with `sender_id`, `timestamp`, `component` fields per FR-015
-- [ ] T016 [P] [US3] Update `internal/gateway/pending_test.go` to compile with the new `Platform` field and updated `Upsert` signature; add test for `LastAlertedAt` starting nil
-- [ ] T017 [P] [US3] Add tests for the standoff logic to `internal/gateway/router_test.go` (or a new `internal/gateway/standoff_test.go`): first unauthorised message triggers owner alert; second message within standoff window does NOT trigger alert; simulate standoff expiry by manipulating `LastAlertedAt` and confirm alert fires again
+- [x] T016 [P] [US3] Update `internal/gateway/pending_test.go` to compile with the new `Platform` field and updated `Upsert` signature; add test for `LastAlertedAt` starting nil
+- [x] T017 [P] [US3] Add tests for the standoff logic to `internal/gateway/router_test.go` (or a new `internal/gateway/standoff_test.go`): first unauthorised message triggers owner alert; second message within standoff window does NOT trigger alert; simulate standoff expiry by manipulating `LastAlertedAt` and confirm alert fires again
 
 **Checkpoint**: `go test -race ./internal/gateway/...` passes. Unauthorised senders receive no response; owner alerts fire at the correct rate per the standoff window.
 

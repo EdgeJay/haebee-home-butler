@@ -141,3 +141,14 @@ func TestPendingStore_Concurrent(t *testing.T) {
 		t.Errorf("shared MessageCount: want 25, got %d", entry.MessageCount)
 	}
 }
+
+func TestPendingStore_Upsert_LastAlertedAtStartsNil(t *testing.T) {
+	store := NewPendingStore()
+	entry, created := store.Upsert(config.ChannelTelegram, "user1", "Alice")
+	if !created {
+		t.Fatal("expected created=true on first Upsert")
+	}
+	if entry.LastAlertedAt != nil {
+		t.Errorf("LastAlertedAt must be nil on new entry, got %v", entry.LastAlertedAt)
+	}
+}

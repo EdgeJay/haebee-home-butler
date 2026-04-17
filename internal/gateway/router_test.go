@@ -209,6 +209,45 @@ func TestRouter_Route_OwnerNotAlertedWithinStandoffWindow(t *testing.T) {
 	}
 }
 
+// TestRouter_Route_OwnerAlertedAfterStandoffExpiry verifies that once the standoff window
+// has elapsed, the next unauthorised message triggers a fresh owner alert.
+func TestRouter_Route_OwnerAlertedAfterStandoffExpiry(t *testing.T) {
+	loop := &StubAgentLoop{}
+	entries := []config.AllowlistEntry{
+		{SenderID: "owner1", ChannelType: "telegram"},
+	}
+	router, pendingStore := newTestRouterWithStore(t, entries, loop)
+	router.ownerIDs[config.ChannelTelegram] = "owner1"
+	adapter := &stubAdapter{channel: "telegram"}
+
+	// First message: owner alerted, LastAlertedAt stamped.
+	router.Route(context.Background(), newInboundMsg("stranger", "telegram"), adapter)
+
+	// Simulate standoff expiry by back-dating LastAlertedAt beyond the 1h standoff.
+	entry, ok := pendingStore.Get(config.ChannelTelegram, "stranger")
+	if !ok {
+		t.Fatal("pending entry must exist after first contact")
+	}
+	expired := time.Now().Add(-2 * time.Hour)
+	entry.LastAlertedAt = &expired
+
+	// Second message after expiry: owner alerted again.
+	router.Route(context.Background(), newInboundMsg("stranger", "telegram"), adapter)
+
+	adapter.mu.Lock()
+	totalCount := len(adapter.sent)
+	adapter.mu.Unlock()
+
+	if totalCount != 2 {
+		t.Errorf("expected 2 owner alerts (first + post-expiry), got %d", totalCount)
+	}
+	for i, s := range adapter.sent {
+		if s.senderID != "owner1" {
+			t.Errorf("sent[%d].senderID: want %q, got %q", i, "owner1", s.senderID)
+		}
+	}
+}
+
 // TestRouter_Route_UnsupportedType_NoticeSent_NoDispatch verifies that an unsupported message
 // type from an allowlisted sender gets a notice but is never dispatched to the agent loop.
 func TestRouter_Route_UnsupportedType_NoticeSent_NoDispatch(t *testing.T) {
