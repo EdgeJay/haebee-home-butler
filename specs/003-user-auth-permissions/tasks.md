@@ -90,8 +90,8 @@ implementation can begin until these compile cleanly.
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T019 [P] Run `go test -race ./...` from the repo root and fix any remaining compilation errors, test failures, or data-race warnings introduced by this feature
-- [ ] T020 [P] Audit all new structured log calls added in this feature (`internal/users/resolver.go`, `internal/gateway/router.go`, `internal/gateway/missingprofile.go`, `internal/gateway/pending.go`) and confirm each log line includes `slog.String("component", ...)`, `slog.String("sender_id", ...)`, and `slog.String("session_id", ...)` where applicable, per Article VIII
+- [x] T019 [P] Run `go test -race ./...` from the repo root and fix any remaining compilation errors, test failures, or data-race warnings introduced by this feature
+- [x] T020 [P] Audit all new structured log calls added in this feature (`internal/users/resolver.go`, `internal/gateway/router.go`, `internal/gateway/missingprofile.go`, `internal/gateway/pending.go`) and confirm each log line includes `slog.String("component", ...)`, `slog.String("sender_id", ...)`, and `slog.String("session_id", ...)` where applicable, per Article VIII
 
 ---
 
