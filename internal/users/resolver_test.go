@@ -224,3 +224,76 @@ func TestResolve_Owner_ProfileDeclaredRoleInvited(t *testing.T) {
 		t.Errorf("Permissions: got %v, want [\"view_status\"]", profile.Permissions)
 	}
 }
+
+// --- Non-owner allowed-sender path tests (T012) ---
+
+// TestResolve_NonOwner_ProfileDeclaredRoleOwner verifies that a profile file declaring
+// role: owner is capped to UserRoleInvited for non-owner senders (FR-004a).
+func TestResolve_NonOwner_ProfileDeclaredRoleOwner(t *testing.T) {
+	dir := t.TempDir()
+	content := "## Identity\n- **Display Name**: Impostor\n- **Role**: owner\n\n## Permissions\n- view_status\n"
+	writeProfileFile(t, dir, "telegram", "alice456", content)
+
+	r := NewResolver(dir, newTestLogger())
+	profile := r.Resolve("alice456", "telegram", false)
+
+	if profile.Role != UserRoleInvited {
+		t.Errorf("Role: got %q, want %q — non-owner must be capped at invited even if file declares owner", profile.Role, UserRoleInvited)
+	}
+	if profile.DisplayName != "Impostor" {
+		t.Errorf("DisplayName: got %q, want %q", profile.DisplayName, "Impostor")
+	}
+}
+
+// TestResolve_NonOwner_ProfileWithPermissions verifies that an allowed non-owner sender
+// with an existing profile file gets the permissions declared in that file.
+func TestResolve_NonOwner_ProfileWithPermissions(t *testing.T) {
+	dir := t.TempDir()
+	content := "## Identity\n- **Display Name**: Bob\n- **Role**: invited\n\n## Permissions\n- view_status\n- send_commands\n"
+	writeProfileFile(t, dir, "telegram", "bob789", content)
+
+	r := NewResolver(dir, newTestLogger())
+	profile := r.Resolve("bob789", "telegram", false)
+
+	if profile.Role != UserRoleInvited {
+		t.Errorf("Role: got %q, want %q", profile.Role, UserRoleInvited)
+	}
+	if profile.DisplayName != "Bob" {
+		t.Errorf("DisplayName: got %q, want %q", profile.DisplayName, "Bob")
+	}
+	want := []string{"view_status", "send_commands"}
+	if len(profile.Permissions) != len(want) {
+		t.Fatalf("Permissions len: got %d, want %d (%v)", len(profile.Permissions), len(want), profile.Permissions)
+	}
+	for i, p := range want {
+		if profile.Permissions[i] != p {
+			t.Errorf("Permissions[%d]: got %q, want %q", i, profile.Permissions[i], p)
+		}
+	}
+}
+
+// TestResolve_NonOwner_MissingProfile verifies that a missing profile file for a
+// non-owner sender returns nil permissions and logs a WARN.
+func TestResolve_NonOwner_MissingProfile(t *testing.T) {
+	dir := t.TempDir()
+
+	var buf bytes.Buffer
+	logger := slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelWarn}))
+	r := NewResolver(dir, logger)
+	profile := r.Resolve("charlie000", "telegram", false)
+
+	if profile.Role != UserRoleInvited {
+		t.Errorf("Role: got %q, want %q", profile.Role, UserRoleInvited)
+	}
+	if profile.Permissions != nil {
+		t.Errorf("Permissions: got %v, want nil", profile.Permissions)
+	}
+
+	output := buf.String()
+	if !strings.Contains(strings.ToUpper(output), "WARN") {
+		t.Errorf("expected a WARN log entry, got: %s", output)
+	}
+	if !strings.Contains(output, "charlie000") {
+		t.Errorf("expected sender_id in warning log, got: %s", output)
+	}
+}
