@@ -18,7 +18,7 @@ const defaultReloadInterval = 10 * time.Second
 // AllowlistEntry is a single permitted sender entry at runtime.
 type AllowlistEntry struct {
 	SenderID    string
-	ChannelType string
+	ChannelType config.ChannelType
 	Label       string
 }
 
@@ -34,7 +34,7 @@ func NewAllowlist(cfg *config.ChannelsConfig) *Allowlist {
 		entries: make(map[string]AllowlistEntry, len(cfg.Telegram.Allowlist)),
 	}
 	for _, e := range cfg.Telegram.Allowlist {
-		key := e.ChannelType + ":" + e.SenderID
+		key := e.ChannelType.String() + ":" + e.SenderID
 		al.entries[key] = AllowlistEntry{
 			SenderID:    e.SenderID,
 			ChannelType: e.ChannelType,
@@ -45,23 +45,11 @@ func NewAllowlist(cfg *config.ChannelsConfig) *Allowlist {
 }
 
 // Contains reports whether senderID on channelType is in the allowlist.
-func (al *Allowlist) Contains(senderID, channelType string) bool {
+func (al *Allowlist) Contains(senderID string, channelType config.ChannelType) bool {
 	al.mu.RLock()
 	defer al.mu.RUnlock()
-	_, ok := al.entries[channelType+":"+senderID]
+	_, ok := al.entries[channelType.String()+":"+senderID]
 	return ok
-}
-
-// Owner returns the allowlist entry whose Label is "owner", if one exists.
-func (al *Allowlist) Owner() (AllowlistEntry, bool) {
-	al.mu.RLock()
-	defer al.mu.RUnlock()
-	for _, e := range al.entries {
-		if e.Label == "owner" {
-			return e, true
-		}
-	}
-	return AllowlistEntry{}, false
 }
 
 // swap atomically replaces the in-memory entries with the provided map.
@@ -89,7 +77,7 @@ func fileChecksum(path string) ([]byte, error) {
 func buildEntries(src []config.AllowlistEntry) map[string]AllowlistEntry {
 	m := make(map[string]AllowlistEntry, len(src))
 	for _, e := range src {
-		key := e.ChannelType + ":" + e.SenderID
+		key := e.ChannelType.String() + ":" + e.SenderID
 		m[key] = AllowlistEntry{
 			SenderID:    e.SenderID,
 			ChannelType: e.ChannelType,

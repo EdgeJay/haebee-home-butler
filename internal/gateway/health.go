@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"time"
+
+	"github.com/EdgeJay/haebee-home-butler/internal/config"
 )
 
 // HealthDetailer is an optional interface that adapters may implement to surface
@@ -35,28 +37,28 @@ type serviceStatus struct {
 
 // healthResponse is the top-level JSON body returned by GET /health.
 type healthResponse struct {
-	Status    string                   `json:"status"`
-	Timestamp string                   `json:"timestamp"`
-	Services  map[string]serviceStatus `json:"services"`
+	Status    string                               `json:"status"`
+	Timestamp string                               `json:"timestamp"`
+	Services  map[config.ChannelType]serviceStatus `json:"services"`
 }
 
 // healthHandler serves GET /health. It reads cached adapter state via Healthy()
 // and (when available) HealthDetail() — no network calls are made.
 type healthHandler struct {
-	adapters map[string]ChannelAdapter
+	adapters map[config.ChannelType]ChannelAdapter
 }
 
 // newHealthHandler returns an http.Handler that reports the health of all
 // registered adapters according to the contracts/health-api.md schema.
-func newHealthHandler(adapters map[string]ChannelAdapter) http.Handler {
+func newHealthHandler(adapters map[config.ChannelType]ChannelAdapter) http.Handler {
 	return &healthHandler{adapters: adapters}
 }
 
 func (h *healthHandler) ServeHTTP(w http.ResponseWriter, _ *http.Request) {
 	allOK := true
-	services := make(map[string]serviceStatus, len(h.adapters))
+	services := make(map[config.ChannelType]serviceStatus, len(h.adapters))
 
-	for name, a := range h.adapters {
+	for channelType, a := range h.adapters {
 		healthy := a.Healthy()
 		if !healthy {
 			allOK = false
@@ -82,7 +84,7 @@ func (h *healthHandler) ServeHTTP(w http.ResponseWriter, _ *http.Request) {
 			}
 		}
 
-		services[name] = svc
+		services[channelType] = svc
 	}
 
 	overallStatus := "ok"

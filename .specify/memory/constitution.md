@@ -1,22 +1,27 @@
 <!--
 SYNC IMPACT REPORT
 ==================
-Generated: 2026-04-05
-Triggered by: /speckit-constitution — amend Article II to permit tunneling services
+Generated: 2026-04-15
+Triggered by: /speckit-constitution — amend Article III user profile filename to
+include messaging-platform prefix
 
-Version change: 1.0.1 → 1.0.2 (PATCH)
+Version change: 1.0.2 → 1.0.3 (PATCH)
 
 Bump rationale:
-  Additive clarification to an existing article's permitted-prerequisites list.
-  No principle redefined, no backward incompatibility, no new article introduced.
-  Long-poll decision in specs/001-gateway/research.md remains valid (long-poll is
-  still simpler and requires no tunnel). Amendment opens webhook mode as a future
-  option if a tunnel is deployed, but does not mandate it.
+  Clarification to an existing table entry in Article III and a matching reference
+  update in Article V. The naming convention for per-invited-user profile files is
+  refined from `USER_<id>.md` to `USER_<platform>_<id>.md` so that profiles from
+  different messaging channels (Telegram, WhatsApp, Messenger, etc.) can coexist
+  without filename collisions. No principle is redefined or removed; no new article
+  is introduced.
 
 Modified principles:
-  Article II — Portability: added tunneling services (e.g. Cloudflare Tunnel)
-  to the "Prerequisites that may be declared (not embedded)" list, with
-  security rationale (outbound-only connections; no public IP required).
+  Article III — Configuration and Behaviour via Files: updated Markdown workspace
+    file table entry for per-invited-user profiles from `users/USER_<id>.md` to
+    `users/USER_<platform>_<id>.md`; description updated to reflect per-messaging-
+    platform scope.
+  Article V — Security by Design: updated user trust model bullet that referenced
+    `users/USER_<id>.md` to `users/USER_<platform>_<id>.md` for consistency.
 
 Added sections:
   None.
@@ -35,20 +40,19 @@ Template consistency review:
   ✅ .specify/templates/constitution-template.md — Source template; not modified.
 
 Artifacts reviewed:
-  ✅ specs/001-gateway/plan.md                  — Article II PASS still valid;
-     no tunnel is declared as a prerequisite for this feature.
-  ✅ specs/001-gateway/research.md              — Long-poll decision stands.
-     Amendment noted below as a follow-up for future Telegram webhook reconsideration.
-  ✅ specs/001-gateway/spec.md                  — No impact; tunnel is not in scope
-     for the gateway feature.
+  ✅ specs/001-gateway/plan.md                  — No impact; does not reference
+     user profile filenames.
+  ✅ specs/001-gateway/research.md              — No impact.
+  ✅ specs/001-gateway/spec.md                  — No impact.
+  ✅ specs/003-user-auth-permissions/spec.md    — Updated to use
+     `USER_<platform>_<sender_id>.md` throughout as part of the 003 feature plan.
 
 Follow-up TODOs:
   ⚠ specs/001-gateway/research.md §1 (Telegram long-poll vs webhook): The webhook
     rejection rationale cited "no public IP" as the blocker. With Cloudflare Tunnel
-    now a permitted prerequisite, webhook mode becomes architecturally valid.
-    Re-evaluate if lower message latency becomes a priority in a future feature.
-    No action required now — long-poll remains the correct choice for the first
-    gateway implementation (simpler, zero extra infrastructure).
+    now a permitted prerequisite (since v1.0.2), webhook mode becomes architecturally
+    valid. Re-evaluate if lower message latency becomes a priority in a future feature.
+    No action required now.
 
   ⚠ CLAUDE.md project structure shows generic src/tests/ paths instead of the
     Go-specific internal/ cmd/ layout from specs/001-gateway/plan.md.
@@ -156,7 +160,7 @@ operator without requiring a rebuild or restart of the engine.
 | `AGENTS.md` | Operating instructions, escalation behaviour, ambiguity handling |
 | `IDENTITY.md` | Agent name, emoji signature, and local timezone |
 | `USER.md` | Owner profile: name, Telegram handle, preferences |
-| `users/USER_<id>.md` | Per-invited-user profile: identity, permissions, preferences |
+| `users/USER_<platform>_<id>.md` | Per-invited-user per-messaging-platform profile: identity, permissions, preferences |
 | `users/USER_template.md` | Blank profile scaffold used during user onboarding |
 | `TOOLS.md` | Tool usage conventions (not tool definitions — those are in code) |
 | `HEARTBEAT.md` | Scheduled task checklist evaluated on each heartbeat tick |
@@ -264,7 +268,7 @@ tool, and skill without exception.**
   (Telegram user ID, etc.) before the agent loop processes it.
 - Unauthenticated senders trigger the onboarding flow and are held in a pending state
   until the owner explicitly approves them. They may not invoke any tool until approved.
-- Each user profile (`users/USER_<id>.md`) must declare an explicit permission set. The
+- Each user profile (`users/USER_<platform>_<id>.md`) must declare an explicit permission set. The
   engine enforces tool and skill access against this set on every invocation — it is not
   advisory.
 - The owner role is the only role that may approve new users, modify permission grants,
@@ -376,4 +380,4 @@ acceptable.**
 
 ---
 
-*Version: 1.0.2 | Ratified: 2026-04-05 | Last Amended: 2026-04-05*
+*Version: 1.0.3 | Ratified: 2026-04-05 | Last Amended: 2026-04-15*

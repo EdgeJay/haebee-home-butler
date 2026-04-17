@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/EdgeJay/haebee-home-butler/internal/config"
 	"github.com/EdgeJay/haebee-home-butler/internal/gateway"
 )
 
@@ -20,11 +21,11 @@ type telegramUpdate struct {
 
 // telegramMessage holds the message payload within a Telegram Update.
 type telegramMessage struct {
-	MessageID int64          `json:"message_id"`
-	From      *telegramUser  `json:"from,omitempty"`
-	Chat      *telegramChat  `json:"chat"`
-	Text      string         `json:"text,omitempty"`
-	Date      int64          `json:"date"`
+	MessageID int64         `json:"message_id"`
+	From      *telegramUser `json:"from,omitempty"`
+	Chat      *telegramChat `json:"chat"`
+	Text      string        `json:"text,omitempty"`
+	Date      int64         `json:"date"`
 }
 
 // telegramUser represents the sender of a Telegram message.
@@ -177,7 +178,7 @@ func buildInboundMessage(update telegramUpdate, raw []byte) (gateway.InboundMess
 
 	return gateway.InboundMessage{
 		ID:          fmt.Sprintf("%d", update.UpdateID),
-		ChannelType: "telegram",
+		ChannelType: config.ChannelTelegram,
 		SenderID:    senderID,
 		SenderName:  senderName,
 		Text:        update.Message.Text,

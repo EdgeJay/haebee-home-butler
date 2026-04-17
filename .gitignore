@@ -38,5 +38,9 @@ go.work.sum
 config/channels.yml
 config/runtime.yml
 
+# Workspace files
+workspace/users/user_*_*.md
+workspace/users/USER_*_*.md
+
 # Temp folders
 tmp/

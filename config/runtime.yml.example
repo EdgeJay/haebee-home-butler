@@ -11,3 +11,8 @@ log_level: info
 # How often (in seconds) the gateway re-reads channels.yml to pick up
 # allowlist changes without a process restart (hot-reload).
 config_reload_interval: 10
+
+# Minimum quiet period before the owner is re-alerted about the same
+# unauthorised sender. Accepts Go duration strings, e.g. "1h", "30m", "2h30m".
+# Defaults to "1h" if absent.
+standoff_duration: "1h"
