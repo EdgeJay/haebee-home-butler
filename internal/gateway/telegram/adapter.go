@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/EdgeJay/haebee-home-butler/internal/config"
 	"github.com/EdgeJay/haebee-home-butler/internal/gateway"
 )
 
@@ -177,8 +178,8 @@ func (a *TelegramAdapter) Send(ctx context.Context, senderID string, response ga
 }
 
 // ChannelType returns the stable identifier for this channel.
-func (a *TelegramAdapter) ChannelType() string {
-	return "telegram"
+func (a *TelegramAdapter) ChannelType() config.ChannelType {
+	return config.ChannelTelegram
 }
 
 // Healthy reports whether the webhook was successfully registered.

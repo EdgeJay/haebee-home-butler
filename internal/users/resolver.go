@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/EdgeJay/haebee-home-butler/internal/config"
 	"github.com/EdgeJay/haebee-home-butler/internal/workspace"
 )
 
@@ -23,7 +24,7 @@ type UserProfile struct {
 	SenderID string
 
 	// Platform is the messaging platform (e.g. "telegram").
-	Platform string
+	Platform config.ChannelType
 
 	// DisplayName is the human name for the user.
 	DisplayName string
@@ -64,8 +65,8 @@ func NewResolver(workspaceDir string, logger *slog.Logger) *Resolver {
 // (e.g. "telegram" → USER_telegram_<senderID>.md).
 //
 // Resolve is safe for concurrent use.
-func (r *Resolver) Resolve(senderID, channelType string, isOwner bool) UserProfile {
-	path := filepath.Join(r.workspaceDir, "USER_"+channelType+"_"+senderID+".md")
+func (r *Resolver) Resolve(senderID string, channelType config.ChannelType, isOwner bool) UserProfile {
+	path := filepath.Join(r.workspaceDir, "USER_"+channelType.String()+"_"+senderID+".md")
 
 	rawMarkdown, err := workspace.ReadFile(path)
 	if err != nil {

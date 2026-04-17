@@ -44,7 +44,7 @@ type Gateway struct {
 	cfg        Config
 	logger     *slog.Logger
 	loop       AgentLoop
-	adapters   map[string]ChannelAdapter // keyed by ChannelType()
+	adapters   map[config.ChannelType]ChannelAdapter // keyed by ChannelType()
 	httpServer *Server
 	incoming   chan InboundMessage
 	router     *Router
@@ -58,14 +58,24 @@ func New(cfg Config, logger *slog.Logger, loop AgentLoop) *Gateway {
 	sessions := NewSessionStore()
 	pendingStore := NewPendingStore()
 	resolver := users.NewResolver(cfg.WorkspaceUsersDir, logger)
-	router := NewRouter(allowlist, sessions, resolver, loop, pendingStore, cfg.Channels.Telegram.OwnerID, cfg.StandoffDuration, logger)
+	router := NewRouter(
+		allowlist,
+		sessions,
+		resolver,
+		loop,
+		pendingStore,
+		map[config.ChannelType]string{
+			config.ChannelTelegram: cfg.Channels.Telegram.OwnerID,
+		},
+		cfg.StandoffDuration,
+		logger)
 
 	addr := fmt.Sprintf(":%d", cfg.Port)
 	return &Gateway{
 		cfg:        cfg,
 		logger:     logger,
 		loop:       loop,
-		adapters:   make(map[string]ChannelAdapter),
+		adapters:   make(map[config.ChannelType]ChannelAdapter),
 		httpServer: newServer(addr, logger),
 		incoming:   make(chan InboundMessage, 64),
 		router:     router,
@@ -111,7 +121,7 @@ func (g *Gateway) Run(ctx context.Context) error {
 			if err := a.Start(ctx); err != nil {
 				g.logger.Error("adapter start failed",
 					slog.String("component", component),
-					slog.String("channel_type", a.ChannelType()),
+					slog.String("channel_type", a.ChannelType().String()),
 					slog.String("error", err.Error()),
 				)
 				adapterErrCh <- err
@@ -133,7 +143,7 @@ func (g *Gateway) Run(ctx context.Context) error {
 				if !found {
 					g.logger.Warn("no adapter found for channel type",
 						slog.String("component", component),
-						slog.String("channel_type", msg.ChannelType),
+						slog.String("channel_type", msg.ChannelType.String()),
 					)
 					continue
 				}

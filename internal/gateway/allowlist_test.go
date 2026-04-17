@@ -58,30 +58,30 @@ func makeChannelsConfig(entries []config.AllowlistEntry) *config.ChannelsConfig 
 
 func TestNewAllowlist_LoadsEntries(t *testing.T) {
 	cfg := makeChannelsConfig([]config.AllowlistEntry{
-		{SenderID: "123", ChannelType: "telegram", Label: "owner"},
-		{SenderID: "456", ChannelType: "telegram", Label: "invited"},
+		{SenderID: "123", ChannelType: config.ChannelTelegram, Label: "owner"},
+		{SenderID: "456", ChannelType: config.ChannelTelegram, Label: "invited"},
 	})
 
 	al := NewAllowlist(cfg)
 
-	if !al.Contains("123", "telegram") {
+	if !al.Contains("123", config.ChannelTelegram) {
 		t.Error("expected sender 123 to be in allowlist")
 	}
-	if !al.Contains("456", "telegram") {
+	if !al.Contains("456", config.ChannelTelegram) {
 		t.Error("expected sender 456 to be in allowlist")
 	}
 }
 
 func TestAllowlist_Contains_Miss(t *testing.T) {
 	cfg := makeChannelsConfig([]config.AllowlistEntry{
-		{SenderID: "123", ChannelType: "telegram", Label: "owner"},
+		{SenderID: "123", ChannelType: config.ChannelTelegram, Label: "owner"},
 	})
 	al := NewAllowlist(cfg)
 
-	if al.Contains("999", "telegram") {
+	if al.Contains("999", config.ChannelTelegram) {
 		t.Error("expected unknown sender to not be in allowlist")
 	}
-	if al.Contains("123", "slack") {
+	if al.Contains("123", config.ChannelType("slack")) {
 		t.Error("expected wrong channel type to not match")
 	}
 }
@@ -90,14 +90,14 @@ func TestAllowlist_Contains_Empty(t *testing.T) {
 	cfg := makeChannelsConfig(nil)
 	al := NewAllowlist(cfg)
 
-	if al.Contains("123", "telegram") {
+	if al.Contains("123", config.ChannelTelegram) {
 		t.Error("expected empty allowlist to return false")
 	}
 }
 
 func TestAllowlist_ConcurrentReads(t *testing.T) {
 	cfg := makeChannelsConfig([]config.AllowlistEntry{
-		{SenderID: "123", ChannelType: "telegram", Label: "owner"},
+		{SenderID: "123", ChannelType: config.ChannelTelegram, Label: "owner"},
 	})
 	al := NewAllowlist(cfg)
 
@@ -106,8 +106,8 @@ func TestAllowlist_ConcurrentReads(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			_ = al.Contains("123", "telegram")
-			_ = al.Contains("999", "telegram")
+			_ = al.Contains("123", config.ChannelTelegram)
+			_ = al.Contains("999", config.ChannelTelegram)
 		}()
 	}
 	wg.Wait()
@@ -123,9 +123,9 @@ func TestAllowlist_WatchFile_ReloadsOnChange(t *testing.T) {
 		{"111", "telegram", "owner"},
 	})
 	al := NewAllowlist(makeChannelsConfig([]config.AllowlistEntry{
-		{SenderID: "111", ChannelType: "telegram", Label: "owner"},
+		{SenderID: "111", ChannelType: config.ChannelTelegram, Label: "owner"},
 	}))
-	if !al.Contains("111", "telegram") {
+	if !al.Contains("111", config.ChannelTelegram) {
 		t.Fatal("precondition: allowlist must contain 111 before watcher starts")
 	}
 
@@ -135,7 +135,7 @@ func TestAllowlist_WatchFile_ReloadsOnChange(t *testing.T) {
 
 	// Let a couple of ticks pass with no file change; allowlist must be unchanged.
 	time.Sleep(60 * time.Millisecond)
-	if !al.Contains("111", "telegram") {
+	if !al.Contains("111", config.ChannelTelegram) {
 		t.Error("allowlist must still contain 111 before any file change")
 	}
 
@@ -144,10 +144,10 @@ func TestAllowlist_WatchFile_ReloadsOnChange(t *testing.T) {
 		{"222", "telegram", "invited"},
 	})
 
-	if !waitFor(t, 500*time.Millisecond, func() bool { return al.Contains("222", "telegram") }) {
+	if !waitFor(t, 500*time.Millisecond, func() bool { return al.Contains("222", config.ChannelTelegram) }) {
 		t.Fatal("allowlist not updated after channels.yml changed")
 	}
-	if al.Contains("111", "telegram") {
+	if al.Contains("111", config.ChannelTelegram) {
 		t.Error("removed sender must no longer be in allowlist after reload")
 	}
 }
@@ -159,7 +159,7 @@ func TestAllowlist_WatchFile_NoReloadWhenUnchanged(t *testing.T) {
 	})
 
 	al := NewAllowlist(makeChannelsConfig([]config.AllowlistEntry{
-		{SenderID: "111", ChannelType: "telegram", Label: "owner"},
+		{SenderID: "111", ChannelType: config.ChannelTelegram, Label: "owner"},
 	}))
 
 	ctx, cancel := context.WithCancel(context.Background())
@@ -170,7 +170,7 @@ func TestAllowlist_WatchFile_NoReloadWhenUnchanged(t *testing.T) {
 	time.Sleep(80 * time.Millisecond)
 
 	// Allowlist must still contain the original entry.
-	if !al.Contains("111", "telegram") {
+	if !al.Contains("111", config.ChannelTelegram) {
 		t.Error("Contains must remain true when the file has not changed")
 	}
 }
@@ -184,7 +184,7 @@ func TestAllowlist_WatchFile_NonexistentFile_NoGoroutineLeak(t *testing.T) {
 	al.WatchFile(ctx, "/nonexistent/channels.yml", 10*time.Millisecond, discardLogger())
 
 	// Allowlist remains empty.
-	if al.Contains("anything", "telegram") {
+	if al.Contains("anything", config.ChannelTelegram) {
 		t.Error("allowlist must be empty when the config file does not exist")
 	}
 }
@@ -196,7 +196,7 @@ func TestAllowlist_WatchFile_InvalidYAML_KeepsCurrentAllowlist(t *testing.T) {
 	})
 
 	al := NewAllowlist(makeChannelsConfig([]config.AllowlistEntry{
-		{SenderID: "111", ChannelType: "telegram", Label: "owner"},
+		{SenderID: "111", ChannelType: config.ChannelTelegram, Label: "owner"},
 	}))
 
 	ctx, cancel := context.WithCancel(context.Background())
@@ -215,7 +215,7 @@ func TestAllowlist_WatchFile_InvalidYAML_KeepsCurrentAllowlist(t *testing.T) {
 	time.Sleep(80 * time.Millisecond)
 
 	// Original allowlist must be preserved.
-	if !al.Contains("111", "telegram") {
+	if !al.Contains("111", config.ChannelTelegram) {
 		t.Error("allowlist must be unchanged after an invalid config file is detected")
 	}
 }
@@ -247,7 +247,7 @@ func TestAllowlist_WatchFile_ConcurrentReadsAndReload(t *testing.T) {
 	})
 
 	al := NewAllowlist(makeChannelsConfig([]config.AllowlistEntry{
-		{SenderID: "111", ChannelType: "telegram", Label: "owner"},
+		{SenderID: "111", ChannelType: config.ChannelTelegram, Label: "owner"},
 	}))
 
 	ctx, cancel := context.WithCancel(context.Background())
@@ -259,7 +259,7 @@ func TestAllowlist_WatchFile_ConcurrentReadsAndReload(t *testing.T) {
 		wg.Add(1)
 		go func(i int) {
 			defer wg.Done()
-			_ = al.Contains("111", "telegram")
+			_ = al.Contains("111", config.ChannelTelegram)
 			if i%5 == 0 {
 				// Occasionally rewrite the file mid-test to trigger reloads.
 				writeChannelsYAML(t, dir, [][3]string{
