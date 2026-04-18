@@ -20,8 +20,8 @@ description: "Task list for 004-workspace-agent-files"
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete.
 
-- [ ] T001 Add `github.com/ollama/ollama/api` to `go.mod` and `go.sum` by running `go get github.com/ollama/ollama/api` from the repo root
-- [ ] T002 [P] Create `internal/memory/parser.go` implementing `parseSections(content string) map[string]string` using the line-by-line `## ` heading scanner pattern; add `internal/memory/parser_test.go` covering: normal multi-section content, empty string input, whitespace-only input, and `###` sub-headings (must not be treated as section boundaries)
+- [x] T001 Add `github.com/ollama/ollama/api` to `go.mod` and `go.sum` by running `go get github.com/ollama/ollama/api` from the repo root
+- [x] T002 [P] Create `internal/memory/parser.go` implementing `parseSections(content string) map[string]string` using the line-by-line `## ` heading scanner pattern; add `internal/memory/parser_test.go` covering: normal multi-section content, empty string input, whitespace-only input, and `###` sub-headings (must not be treated as section boundaries)
 
 **Checkpoint**: `go build ./...` passes. `parseSections` compiles and tests pass.
 
