@@ -62,8 +62,8 @@ description: "Task list for 004-workspace-agent-files"
 **Independent Test**: Write a test that calls `parseIdentity` on an IDENTITY.md missing the `Timezone` field and asserts `Timezone` defaults to `"UTC"`. Write a test with duplicate `Name` keys and assert the last value wins.
 
 - [x] T009 [P] [US3] Create `internal/memory/templates/IDENTITY.md` embedded template with `## Identity` section containing `Name`, `Agent ID`, `Role`, `Emoji`, `Timezone` fields with Haebee example values (`Name: Haebee`, `Agent ID: haebee-001`, `Role: home-butler`, `Emoji: 🏠`, `Timezone: Asia/Singapore`) and inline HTML comments explaining each field
-- [ ] T010 [US3] Implement `AgentIdentity` struct and `parseIdentity(content string) AgentIdentity` in `internal/memory/identity.go`: scan `## Identity` section lines for `- **Key**: Value` pattern; apply defaults: `Name="Haebee"`, `AgentID="haebee-001"`, `Role="home-butler"`, `Timezone="UTC"`; last-wins on duplicate keys
-- [ ] T011 [P] [US3] Unit tests in `internal/memory/identity_test.go`: all five fields parsed from a valid file; missing `Name` defaults to `"Haebee"`; missing `AgentID` defaults to `"haebee-001"`; missing `Role` defaults to `"home-butler"`; missing `Timezone` defaults to `"UTC"`; duplicate keys — last occurrence wins; empty/whitespace file returns struct with all defaults
+- [x] T010 [US3] Implement `AgentIdentity` struct and `parseIdentity(content string) AgentIdentity` in `internal/memory/identity.go`: scan `## Identity` section lines for `- **Key**: Value` pattern; apply defaults: `Name="Haebee"`, `AgentID="haebee-001"`, `Role="home-butler"`, `Timezone="UTC"`; last-wins on duplicate keys
+- [x] T011 [P] [US3] Unit tests in `internal/memory/identity_test.go`: all five fields parsed from a valid file; missing `Name` defaults to `"Haebee"`; missing `AgentID` defaults to `"haebee-001"`; missing `Role` defaults to `"home-butler"`; missing `Timezone` defaults to `"UTC"`; duplicate keys — last occurrence wins; empty/whitespace file returns struct with all defaults
 
 **Checkpoint**: `go test ./internal/memory/...` passes. `AgentIdentity` fields and defaults verified.
 
