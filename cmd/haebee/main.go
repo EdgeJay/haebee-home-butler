@@ -2,14 +2,18 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"os"
 	"os/signal"
 	"syscall"
 
+	"github.com/EdgeJay/haebee-home-butler/internal/agent"
 	"github.com/EdgeJay/haebee-home-butler/internal/config"
 	"github.com/EdgeJay/haebee-home-butler/internal/gateway"
 	"github.com/EdgeJay/haebee-home-butler/internal/gateway/telegram"
+	"github.com/EdgeJay/haebee-home-butler/internal/memory"
+	"github.com/EdgeJay/haebee-home-butler/internal/providers"
 	"github.com/EdgeJay/haebee-home-butler/internal/utils"
 )
 
@@ -47,6 +51,28 @@ func main() {
 
 	logger := gateway.NewLogger(gateway.ParseLevel(runtimeCfg.LogLevel))
 
+	workspaceDir := "workspace"
+	workspaceCfg, err := memory.Load(workspaceDir, logger)
+	if err != nil {
+		logger.Error("failed to load workspace files",
+			slog.String("error", err.Error()),
+		)
+		os.Exit(1)
+	}
+
+	ollamaBaseURL := utils.EnvOrDefault("OLLAMA_BASE_URL", "http://localhost:11434")
+	ollamaModel := utils.EnvOrDefault("OLLAMA_MODEL", "qwen3.5:4b")
+	ollamaClient := providers.NewOllamaClient(ollamaBaseURL, ollamaModel, logger)
+
+	if err := ollamaClient.HealthCheck(context.Background()); err != nil {
+		logger.Error(fmt.Sprintf("Ollama not reachable at %s — start Ollama or set OLLAMA_BASE_URL", ollamaBaseURL),
+			slog.String("error", err.Error()),
+		)
+		os.Exit(1)
+	}
+
+	agentLoop := agent.NewOllamaAgentLoop(workspaceCfg, ollamaClient, logger)
+
 	// generate random Telegram webhook secret at startup
 	// since it only needs to be consistent for the lifetime of the process
 	tgWebhookSecret, err := utils.RandomHex32()
@@ -64,13 +90,11 @@ func main() {
 		logger,
 	)
 
-	loop := &gateway.StubAgentLoop{}
-
 	gw := gateway.New(gateway.Config{
 		Port:              runtimeCfg.GatewayPort,
 		WorkspaceUsersDir: "workspace/users",
 		Channels:          channelsCfg,
-	}, logger, loop)
+	}, logger, agentLoop)
 
 	gw.RegisterAdapter(telegramAdapter)
 
