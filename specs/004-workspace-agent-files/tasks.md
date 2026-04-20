@@ -102,9 +102,9 @@ description: "Task list for 004-workspace-agent-files"
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T021 [P] Run `go test -race ./...` from the repo root and fix any compilation errors, test failures, or data-race warnings introduced by this feature
+- [x] T021 [P] Run `go test -race ./...` from the repo root and fix any compilation errors, test failures, or data-race warnings introduced by this feature
 - [ ] T022 [P] Audit all new structured log calls in `internal/memory/loader.go`, `internal/agent/loop.go`, and `internal/providers/ollama.go`; confirm each log line includes `slog.String("component", ...)` and `slog.String("session_id", ...)`/`slog.String("user_id", ...)` where applicable per Article VIII
-- [ ] T023 [P] Fix stale `AnthropicAgentLoop` reference in `specs/004-workspace-agent-files/data-model.md` entity relationships diagram — replace with `OllamaAgentLoop`
+- [x] T023 [P] Fix stale `AnthropicAgentLoop` reference in `specs/004-workspace-agent-files/data-model.md` entity relationships diagram — replace with `OllamaAgentLoop`
 
 ---
 

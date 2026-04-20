@@ -119,7 +119,7 @@ AgentSoul.SystemPrompt   ← assembled by concatenating:
 AgentProcedures.ContextBlock ← assembled by concatenating:
   [EverySession + TaskWorkflows + MemoryRules + Escalation sections]
 
-AnthropicAgentLoop
+OllamaAgentLoop
   ├── depends on WorkspaceConfig (injected at construction)
   └── uses Soul.SystemPrompt and Procedures.ContextBlock per LLM call
 ```
