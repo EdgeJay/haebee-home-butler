@@ -51,7 +51,11 @@ func main() {
 
 	logger := gateway.NewLogger(gateway.ParseLevel(runtimeCfg.LogLevel))
 
-	workspaceDir := "workspace"
+	workspaceDir := runtimeCfg.WorkspaceDir
+	bootstrap.Info("loading workspace files",
+		slog.String("workspace_dir", workspaceDir),
+	)
+
 	workspaceCfg, err := memory.Load(workspaceDir, logger)
 	if err != nil {
 		logger.Error("failed to load workspace files",

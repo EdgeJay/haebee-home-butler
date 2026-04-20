@@ -25,6 +25,7 @@ type RuntimeConfig struct {
 	LogLevel             string `yaml:"log_level"`
 	ConfigReloadInterval int    `yaml:"config_reload_interval"`
 	StandoffDuration     string `yaml:"standoff_duration"`
+	WorkspaceDir         string `yaml:"workspace_dir"`
 }
 
 // ChannelsConfig holds channel-specific settings loaded from config/channels.yml.
