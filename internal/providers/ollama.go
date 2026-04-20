@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"net/url"
 	"strings"
 	"time"
@@ -31,7 +32,7 @@ func NewOllamaClient(baseURL, model string, logger *slog.Logger) *OllamaClient {
 		baseURL: baseURL,
 		model:   model,
 		logger:  logger,
-		client:  ollamaapi.NewClient(u, nil),
+		client:  ollamaapi.NewClient(u, &http.Client{Timeout: 30 * time.Second}),
 	}
 }
 
@@ -40,6 +41,11 @@ func NewOllamaClient(baseURL, model string, logger *slog.Logger) *OllamaClient {
 func (o *OllamaClient) HealthCheck(ctx context.Context) error {
 	_, err := o.client.List(ctx)
 	if err != nil {
+		o.logger.Error(fmt.Sprintf("Ollama not reachable at %s — start Ollama or set OLLAMA_BASE_URL", o.baseURL),
+			slog.String("component", "providers.OllamaClient"),
+			slog.String("provider", "ollama"),
+			slog.String("error", err.Error()),
+		)
 		return fmt.Errorf("ollama not reachable at %s: %w", o.baseURL, err)
 	}
 	return nil
