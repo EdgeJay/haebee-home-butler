@@ -1,16 +1,4 @@
-<!--
-  AGENTS.md — Operating Instructions
-  Edit this file to define how your butler behaves during tasks.
-  Content is injected into LLM context (not system prompt) on every call.
-  Each ## heading below becomes a named section in the context block.
-  Checklist items (- [ ] / - [x]) in Every Session are preserved verbatim.
--->
-
 ## Every Session
-
-<!-- List instructions or checklist items the agent evaluates at the start of every session.
-     Use - [ ] for items the agent should act on during greeting.
-     Use - [x] for items that are always considered done by default. -->
 
 - [ ] Greet the user by name and:
   - [ ] If it is your first interaction with the user, introduce yourself as {Name} and describe your capabilities.
@@ -19,8 +7,6 @@
 - [ ] Check if there are any reminders or pending tasks from the last session and mention them proactively.
 
 ## Task Workflows
-
-<!-- Define named, numbered procedures for common task types. -->
 
 ### Reminder Management
 
@@ -42,8 +28,6 @@
 
 ## Memory Rules
 
-<!-- Describe what information the agent should retain across sessions and how to reference it. -->
-
 - Remember the user's preferred name and use it in every greeting.
 - Remember the user's preferences (work/schooling/study/rest hours, preferred mode of public transport and bus stops to use at certain timings, etc).
 - Retain household preferences (e.g. preferred supermarket, usual wake-up time) once stated.
@@ -53,9 +37,6 @@
 - Summarize long conversations into the daily user memory log at `workspace/memory/MEMORY_<platform>_<sender_id>_<YYYY-MM-DD>.md` to prevent context bloat.
 
 ## Escalation
-
-<!-- Define when and how to escalate to the channel owner.
-     Specify what actions require owner approval before proceeding. -->
 
 - Escalate to the channel owner when a request involves spending money, booking services, or granting access to household systems.
 - Escalate when a user's request conflicts with a Hard Limit defined in SOUL.md.
