@@ -16,8 +16,8 @@
 
 **Purpose**: Extend the runtime configuration to expose the `max_history_turns` knob. Required before the foundational type can be wired up.
 
-- [ ] T001 Add `MaxHistoryTurns int \`yaml:"max_history_turns"\`` field to `RuntimeConfig` struct in `internal/config/loader.go`
-- [ ] T002 [P] Add `max_history_turns: 50` entry with descriptive comment to `config/runtime.yml`
+- [x] T001 Add `MaxHistoryTurns int \`yaml:"max_history_turns"\`` field to `RuntimeConfig` struct in `internal/config/loader.go`
+- [x] T002 [P] Add `max_history_turns: 50` entry with descriptive comment to `config/runtime.yml`
 
 **Checkpoint**: `go build ./...` passes; `LoadRuntimeConfig` decodes the new field without error.
 
@@ -29,7 +29,7 @@
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete.
 
-- [ ] T003 Create `internal/memory/history.go` defining `ChatTurn` struct (`Role`, `Content` string fields) and `ChatHistoryStore` with `NewChatHistoryStore(maxTurns int)`, `Get(sessionID string) []ChatTurn`, `Append(sessionID, userMsg, assistantReply string)`, and `Clear(sessionID string)` methods — apply sliding-window truncation in `Append` (drop oldest when `len > maxTurns`); default `maxTurns` to 50 when < 1; `Get` must return a defensive copy
+- [x] T003 Create `internal/memory/history.go` defining `ChatTurn` struct (`Role`, `Content` string fields) and `ChatHistoryStore` with `NewChatHistoryStore(maxTurns int)`, `Get(sessionID string) []ChatTurn`, `Append(sessionID, userMsg, assistantReply string)`, and `Clear(sessionID string)` methods — apply sliding-window truncation in `Append` (drop oldest when `len > maxTurns`); default `maxTurns` to 50 when < 1; `Get` must return a defensive copy
 
 **Checkpoint**: `go build ./internal/memory/...` passes.
 
