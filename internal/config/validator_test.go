@@ -11,6 +11,7 @@ func TestValidateRuntimeConfig(t *testing.T) {
 			LogLevel:             "info",
 			ConfigReloadInterval: 10,
 			StandoffDuration:     "1h",
+			WorkspaceDir:         "testWorkspace",
 		}
 	}
 
@@ -89,6 +90,14 @@ func TestValidateRuntimeConfig(t *testing.T) {
 			name:    "standoff duration invalid",
 			cfg:     &RuntimeConfig{GatewayPort: 8080, LogLevel: "info", ConfigReloadInterval: 10, StandoffDuration: "notaduration"},
 			wantErr: `standoff_duration "notaduration" is not a valid duration`,
+		},
+		{
+			name: "workspace dir is valid",
+			cfg:  &RuntimeConfig{GatewayPort: 8080, LogLevel: "info", ConfigReloadInterval: 10, StandoffDuration: "30m", WorkspaceDir: "testWorkspace"},
+		},
+		{
+			name: "blank workspace_dir should default to workspace",
+			cfg:  &RuntimeConfig{GatewayPort: 8080, LogLevel: "info", ConfigReloadInterval: 10, StandoffDuration: "30m", WorkspaceDir: ""},
 		},
 	}
 

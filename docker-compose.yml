@@ -9,6 +9,8 @@ services:
       - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
       - TELEGRAM_WEBHOOK_BASE_URL=${TELEGRAM_WEBHOOK_BASE_URL}
       - TELEGRAM_OWNER_ID=${TELEGRAM_OWNER_ID}
+      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL}
+      - OLLAMA_MODEL=${OLLAMA_MODEL}
     volumes:
       - ./config/runtime.yml:/app/config/runtime.yml:ro
       - ./config/channels.yml:/app/config/channels.yml:ro
