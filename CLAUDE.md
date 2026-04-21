@@ -1,6 +1,6 @@
 # haebee-home-butler Development Guidelines
 
-Auto-generated from all feature plans. Last updated: 2026-04-18
+Auto-generated from all feature plans. Last updated: 2026-04-21
 
 ## Active Technologies
 - None — allowlist and user profiles are read from YAML/Markdown files; no (001-gateway)
@@ -13,6 +13,8 @@ Auto-generated from all feature plans. Last updated: 2026-04-18
 - Go 1.26+ + `go.yaml.in/yaml/v4 v4.0.0-rc.4` (existing); `github.com/anthropics/anthropic-sdk-go` (new — Anthropic official Go SDK for LLM calls) (004-workspace-agent-files)
 - Filesystem — `workspace/SOUL.md`, `workspace/AGENTS.md`, `workspace/IDENTITY.md` (loaded at startup, held in memory) (004-workspace-agent-files)
 - Go 1.26+ + `go.yaml.in/yaml/v4 v4.0.0-rc.4` (existing); `github.com/ollama/ollama/api` (new — official Ollama Go client for local LLM inference) (004-workspace-agent-files)
+- Go 1.26 + `github.com/ollama/ollama/api` (existing); Go stdlib `sync`, `strings` (existing) (005-ollama-chat-history)
+- In-memory (`sync.RWMutex` + `map[string][]ChatTurn`); no new infrastructure (005-ollama-chat-history)
 
 - Go 1.26+ + Go standard library (`net/http`, `log/slog`, `encoding/json`, `sync`, `context`, `os`); `go.yaml.in/yaml/v4` for YAML parsing; no other third-party runtime dependencies (001-gateway)
 
@@ -32,9 +34,9 @@ tests/
 Go 1.26+: Follow standard conventions
 
 ## Recent Changes
+- 005-ollama-chat-history: Added Go 1.26 + `github.com/ollama/ollama/api` (existing); Go stdlib `sync`, `strings` (existing)
 - 004-workspace-agent-files: Added Go 1.26+ + `go.yaml.in/yaml/v4 v4.0.0-rc.4` (existing); `github.com/ollama/ollama/api` (new — official Ollama Go client for local LLM inference)
 - 004-workspace-agent-files: Added Go 1.26+ + `go.yaml.in/yaml/v4 v4.0.0-rc.4` (existing); `github.com/anthropics/anthropic-sdk-go` (new — Anthropic official Go SDK for LLM calls)
-- 003-user-auth-permissions: Added Go 1.26 + `go.yaml.in/yaml/v4 v4.0.0-rc.4` (existing; for config parsing); Go standard library (`log/slog`, `sync`, `os`, `strings`, `time`) — no new third-party libraries
 
 
 <!-- MANUAL ADDITIONS START -->
