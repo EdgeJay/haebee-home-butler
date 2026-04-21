@@ -16,3 +16,6 @@ config_reload_interval: 10
 # unauthorised sender. Accepts Go duration strings, e.g. "1h", "30m", "2h30m".
 # Defaults to "1h" if absent.
 standoff_duration: "1h"
+
+# Location to store AGENTS, IDENTITY, SOUL, USER and memory markdown files. Defaults to "workspace" if absent.
+workspace_dir: "workspace"
