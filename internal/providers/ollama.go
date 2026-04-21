@@ -32,7 +32,7 @@ func NewOllamaClient(baseURL, model string, logger *slog.Logger) *OllamaClient {
 		baseURL: baseURL,
 		model:   model,
 		logger:  logger,
-		client:  ollamaapi.NewClient(u, &http.Client{Timeout: 30 * time.Second}),
+		client:  ollamaapi.NewClient(u, &http.Client{Timeout: 60 * time.Second}),
 	}
 }
 
