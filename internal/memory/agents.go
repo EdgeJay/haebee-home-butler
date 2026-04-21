@@ -9,11 +9,11 @@ type AgentProcedures struct {
 	MemoryRules   string
 	Escalation    string
 	RawContent    string
-	ContextBlock  string
+	SystemBlock   string
 }
 
 // parseAgentProcedures parses AGENTS.md content into an AgentProcedures.
-// Checklist lines are preserved verbatim. The ContextBlock field is assembled
+// Checklist lines are preserved verbatim. The SystemBlock field is assembled
 // immediately from all non-empty sections.
 func parseAgentProcedures(content string) AgentProcedures {
 	p := AgentProcedures{RawContent: content}
@@ -23,16 +23,16 @@ func parseAgentProcedures(content string) AgentProcedures {
 	p.TaskWorkflows = sections["Task Workflows"]
 	p.MemoryRules = sections["Memory Rules"]
 	p.Escalation = sections["Escalation"]
-	p.ContextBlock = p.AssembleContextBlock()
+	p.SystemBlock = p.AssembleSystemBlock()
 
 	return p
 }
 
-// AssembleContextBlock builds the context block injected as a message into LLM
-// calls. Non-empty sections are joined under a "# Agent Operating Instructions"
+// AssembleSystemBlock builds the system block injected as part of system prompt
+// into LLM calls. Non-empty sections are joined under a "# Agent Operating Instructions"
 // header; empty sections are omitted. Returns an empty string if all sections
 // are empty.
-func (p AgentProcedures) AssembleContextBlock() string {
+func (p AgentProcedures) AssembleSystemBlock() string {
 	type namedSection struct {
 		heading string
 		content string

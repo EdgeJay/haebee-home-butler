@@ -3,7 +3,6 @@ package agent
 import (
 	"context"
 	"log/slog"
-	"strings"
 
 	ollamaapi "github.com/ollama/ollama/api"
 
@@ -36,18 +35,21 @@ func (o *OllamaAgentLoop) Dispatch(ctx context.Context, msg gateway.Authenticate
 	)
 
 	systemPrompt := o.cfg.Soul.AssembleSystemPrompt(o.cfg.Identity)
+	systemPrompt = systemPrompt + "\n\n" + o.cfg.Procedures.AssembleSystemBlock()
 
 	var messages []ollamaapi.Message
-	if contextBlock := o.cfg.Procedures.AssembleContextBlock(); strings.TrimSpace(contextBlock) != "" {
-		messages = append(messages, ollamaapi.Message{
-			Role:    "user",
-			Content: contextBlock,
-		})
-	}
 	messages = append(messages, ollamaapi.Message{
 		Role:    "user",
 		Content: msg.Text,
 	})
+
+	o.logger.Debug("system prompt and messages assembled",
+		slog.String("component", "agent.OllamaAgentLoop"),
+		slog.String("session_id", msg.SessionID),
+		slog.String("user_id", msg.SenderID),
+		slog.String("system_prompt", systemPrompt),
+		slog.Any("messages", messages),
+	)
 
 	reply, err := o.client.Chat(ctx, systemPrompt, messages)
 	if err != nil {

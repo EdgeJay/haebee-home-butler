@@ -96,7 +96,7 @@ func TestParseAgentProcedures_EmptySections(t *testing.T) {
 	}
 }
 
-func TestAssembleContextBlock_OnlyNonEmptySectionsWithHeader(t *testing.T) {
+func TestAssembleSystemBlock_OnlyNonEmptySectionsWithHeader(t *testing.T) {
 	p := AgentProcedures{
 		EverySession:  "- [ ] Greet the user.",
 		TaskWorkflows: "",
@@ -104,7 +104,7 @@ func TestAssembleContextBlock_OnlyNonEmptySectionsWithHeader(t *testing.T) {
 		Escalation:    "",
 	}
 
-	block := p.AssembleContextBlock()
+	block := p.AssembleSystemBlock()
 
 	if !strings.HasPrefix(block, "# Agent Operating Instructions") {
 		t.Errorf("block missing header, got: %q", block[:min(len(block), 60)])
@@ -123,10 +123,10 @@ func TestAssembleContextBlock_OnlyNonEmptySectionsWithHeader(t *testing.T) {
 	}
 }
 
-func TestAssembleContextBlock_EmptyFileProducesEmptyBlock(t *testing.T) {
+func TestAssembleSystemBlock_EmptyFileProducesEmptyBlock(t *testing.T) {
 	p := parseAgentProcedures("")
 
-	if p.ContextBlock != "" {
-		t.Errorf("expected empty ContextBlock for empty file, got: %q", p.ContextBlock)
+	if p.AssembleSystemBlock() != "" {
+		t.Errorf("expected empty SystemBlock for empty file, got: %q", p.AssembleSystemBlock())
 	}
 }
