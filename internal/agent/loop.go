@@ -42,7 +42,7 @@ func (o *OllamaAgentLoop) Dispatch(ctx context.Context, msg gateway.Authenticate
 	)
 
 	systemPrompt := o.cfg.Soul.AssembleSystemPrompt(o.cfg.Identity)
-	systemPrompt = systemPrompt + "\n\n" + o.cfg.Procedures.AssembleSystemBlock()
+	systemPrompt = systemPrompt + "\n\n" + o.cfg.Procedures.AssembleSystemPrompt()
 
 	history := o.historyStore.Get(msg.SessionID)
 	messages := make([]ollamaapi.Message, 0, len(history)+1)
