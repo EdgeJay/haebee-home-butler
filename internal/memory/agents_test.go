@@ -104,7 +104,7 @@ func TestAssembleSystemBlock_OnlyNonEmptySectionsWithHeader(t *testing.T) {
 		Escalation:    "",
 	}
 
-	block := p.AssembleSystemBlock()
+	block := p.AssembleSystemPrompt()
 
 	if !strings.HasPrefix(block, "# Agent Operating Instructions") {
 		t.Errorf("block missing header, got: %q", block[:min(len(block), 60)])
@@ -126,7 +126,7 @@ func TestAssembleSystemBlock_OnlyNonEmptySectionsWithHeader(t *testing.T) {
 func TestAssembleSystemBlock_EmptyFileProducesEmptyBlock(t *testing.T) {
 	p := parseAgentProcedures("")
 
-	if p.AssembleSystemBlock() != "" {
-		t.Errorf("expected empty SystemBlock for empty file, got: %q", p.AssembleSystemBlock())
+	if p.AssembleSystemPrompt() != "" {
+		t.Errorf("expected empty SystemBlock for empty file, got: %q", p.AssembleSystemPrompt())
 	}
 }
