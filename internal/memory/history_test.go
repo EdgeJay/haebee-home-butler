@@ -1,6 +1,8 @@
 package memory
 
 import (
+	"fmt"
+	"sync"
 	"testing"
 )
 
@@ -90,6 +92,88 @@ func TestNewChatHistoryStore_DefaultMaxTurns(t *testing.T) {
 		if store.maxTurns != defaultMaxHistoryTurns {
 			t.Errorf("NewChatHistoryStore(%d): expected maxTurns=%d, got %d",
 				maxTurns, defaultMaxHistoryTurns, store.maxTurns)
+		}
+	}
+}
+
+func TestSessionIsolation_IndependentHistories(t *testing.T) {
+	store := NewChatHistoryStore(50)
+	store.Append("alice", "hi", "hello alice")
+	store.Append("bob", "hey", "hello bob")
+	store.Append("alice", "how are you", "fine thanks")
+
+	aliceTurns := store.Get("alice")
+	bobTurns := store.Get("bob")
+
+	if len(aliceTurns) != 4 {
+		t.Errorf("alice: expected 4 turns, got %d", len(aliceTurns))
+	}
+	if len(bobTurns) != 2 {
+		t.Errorf("bob: expected 2 turns, got %d", len(bobTurns))
+	}
+
+	// Alice's history must contain no bob content
+	for _, turn := range aliceTurns {
+		if turn.Content == "hey" || turn.Content == "hello bob" {
+			t.Errorf("alice history contains bob message: %+v", turn)
+		}
+	}
+	// Bob's history must contain no alice content
+	for _, turn := range bobTurns {
+		if turn.Content == "hi" || turn.Content == "hello alice" || turn.Content == "how are you" || turn.Content == "fine thanks" {
+			t.Errorf("bob history contains alice message: %+v", turn)
+		}
+	}
+}
+
+func TestClear_RemovesHistory(t *testing.T) {
+	store := NewChatHistoryStore(50)
+	store.Append("s1", "hello", "hi")
+	store.Clear("s1")
+	if turns := store.Get("s1"); turns != nil {
+		t.Errorf("expected nil after Clear, got %v", turns)
+	}
+}
+
+func TestClear_NoOpOnUnknownSession(t *testing.T) {
+	store := NewChatHistoryStore(50)
+	// Must not panic or error
+	store.Clear("never-seen-session")
+	if turns := store.Get("never-seen-session"); turns != nil {
+		t.Errorf("expected nil for unknown session after Clear, got %v", turns)
+	}
+}
+
+func TestGet_NewSessionID_ReturnsNil(t *testing.T) {
+	store := NewChatHistoryStore(50)
+	if turns := store.Get("brand-new-session"); turns != nil {
+		t.Errorf("expected nil for session that never had Append called, got %v", turns)
+	}
+}
+
+func TestConcurrentAppend(t *testing.T) {
+	store := NewChatHistoryStore(100)
+	const goroutines = 20
+	const appendsPerGoroutine = 10
+
+	var wg sync.WaitGroup
+	wg.Add(goroutines)
+	for i := range goroutines {
+		go func(id int) {
+			defer wg.Done()
+			sessionID := fmt.Sprintf("session-%d", id)
+			for j := range appendsPerGoroutine {
+				store.Append(sessionID, fmt.Sprintf("msg-%d", j), fmt.Sprintf("reply-%d", j))
+			}
+		}(i)
+	}
+	wg.Wait()
+
+	for i := range goroutines {
+		sessionID := fmt.Sprintf("session-%d", i)
+		turns := store.Get(sessionID)
+		if len(turns) != appendsPerGoroutine*2 {
+			t.Errorf("session %s: expected %d turns, got %d", sessionID, appendsPerGoroutine*2, len(turns))
 		}
 	}
 }

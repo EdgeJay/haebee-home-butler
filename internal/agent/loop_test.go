@@ -112,3 +112,70 @@ func TestDispatch_OllamaError_HistoryUnchanged(t *testing.T) {
 		t.Errorf("expected history to remain empty after error, got %v", turns)
 	}
 }
+
+func TestDispatch_NewSessionID_StartsEmpty(t *testing.T) {
+	stub := &stubOllamaClient{reply: "reply"}
+	store := memory.NewChatHistoryStore(50)
+	loop := newTestLoop(stub, store)
+
+	// Use a session ID that has never been touched
+	_, err := loop.Dispatch(context.Background(), msg("brand-new-session", "first message"))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(stub.calls) != 1 {
+		t.Fatalf("expected 1 Chat call, got %d", len(stub.calls))
+	}
+	// Must receive exactly 1 message — the user turn only, no history prepended
+	if len(stub.calls[0]) != 1 {
+		t.Errorf("expected messages slice of length 1 for new session, got %d", len(stub.calls[0]))
+	}
+	if stub.calls[0][0].Role != "user" || stub.calls[0][0].Content != "first message" {
+		t.Errorf("unexpected message: %+v", stub.calls[0][0])
+	}
+}
+
+func TestDispatch_SessionIsolation(t *testing.T) {
+	stub := &stubOllamaClient{reply: "reply"}
+	store := memory.NewChatHistoryStore(50)
+	loop := newTestLoop(stub, store)
+
+	// Seed session A with one exchange
+	_, err := loop.Dispatch(context.Background(), msg("sessionA", "msg-a1"))
+	if err != nil {
+		t.Fatalf("sessionA first dispatch: %v", err)
+	}
+
+	// Second dispatch for session A — should include 2 history turns + 1 new
+	_, err = loop.Dispatch(context.Background(), msg("sessionA", "msg-a2"))
+	if err != nil {
+		t.Fatalf("sessionA second dispatch: %v", err)
+	}
+
+	// First dispatch for session B — should receive only its own user turn (length 1)
+	_, err = loop.Dispatch(context.Background(), msg("sessionB", "msg-b1"))
+	if err != nil {
+		t.Fatalf("sessionB dispatch: %v", err)
+	}
+
+	if len(stub.calls) != 3 {
+		t.Fatalf("expected 3 Chat calls total, got %d", len(stub.calls))
+	}
+
+	// stub.calls[2] is the sessionB call — must not contain sessionA history
+	sessionBCall := stub.calls[2]
+	if len(sessionBCall) != 1 {
+		t.Errorf("sessionB call: expected messages slice of length 1 (no sessionA history), got %d", len(sessionBCall))
+	}
+	if sessionBCall[0].Content != "msg-b1" {
+		t.Errorf("sessionB call: unexpected message content %q", sessionBCall[0].Content)
+	}
+
+	// stub.calls[1] is the second sessionA call — must not contain sessionB history
+	sessionASecondCall := stub.calls[1]
+	for _, m := range sessionASecondCall {
+		if m.Content == "msg-b1" {
+			t.Errorf("sessionA second call contains sessionB message: %+v", m)
+		}
+	}
+}

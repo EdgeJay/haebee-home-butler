@@ -57,8 +57,8 @@
 
 **Independent Test**: Initiate two separate session IDs simultaneously; verify history accumulated under one session ID does not appear in requests using the other session ID.
 
-- [ ] T009 [P] [US2] Add unit tests `TestSessionIsolation_IndependentHistories` (two different session IDs accumulate separate histories without overlap) and `TestConcurrentAppend` (multiple goroutines calling `Append` on different session IDs simultaneously produces no race condition — run with `-race`) in `internal/memory/history_test.go`
-- [ ] T010 [US2] Add `TestDispatch_SessionIsolation` integration test to `internal/agent/loop_test.go`: dispatch two messages using different `SessionID` values; assert that each stub-client call receives only the history belonging to its own session ID
+- [x] T009 [P] [US2] Add unit tests `TestSessionIsolation_IndependentHistories` (two different session IDs accumulate separate histories without overlap) and `TestConcurrentAppend` (multiple goroutines calling `Append` on different session IDs simultaneously produces no race condition — run with `-race`) in `internal/memory/history_test.go`
+- [x] T010 [US2] Add `TestDispatch_SessionIsolation` integration test to `internal/agent/loop_test.go`: dispatch two messages using different `SessionID` values; assert that each stub-client call receives only the history belonging to its own session ID
 
 **Checkpoint**: `go test ./internal/memory/... ./internal/agent/... -race` passes. No data races reported.
 
@@ -70,8 +70,8 @@
 
 **Independent Test**: Call `Clear` on a session then `Get`; verify nil is returned. Dispatch a message with a never-seen session ID; verify the stub client receives a messages slice of exactly length 1 (no history).
 
-- [ ] T011 [P] [US3] Add unit tests `TestClear_RemovesHistory` (after `Append` + `Clear`, `Get` returns nil), `TestClear_NoOpOnUnknownSession` (calling `Clear` on an unknown session ID does not panic or error), and `TestGet_NewSessionID_ReturnsNil` (calling `Get` on a session ID that has never had `Append` called returns nil) in `internal/memory/history_test.go`
-- [ ] T012 [US3] Add `TestDispatch_NewSessionID_StartsEmpty` integration test to `internal/agent/loop_test.go`: dispatch a single message using a session ID that has never been used; assert the stub client receives a messages slice of length exactly 1 (the user turn only, no history prepended)
+- [x] T011 [P] [US3] Add unit tests `TestClear_RemovesHistory` (after `Append` + `Clear`, `Get` returns nil), `TestClear_NoOpOnUnknownSession` (calling `Clear` on an unknown session ID does not panic or error), and `TestGet_NewSessionID_ReturnsNil` (calling `Get` on a session ID that has never had `Append` called returns nil) in `internal/memory/history_test.go`
+- [x] T012 [US3] Add `TestDispatch_NewSessionID_StartsEmpty` integration test to `internal/agent/loop_test.go`: dispatch a single message using a session ID that has never been used; assert the stub client receives a messages slice of length exactly 1 (the user turn only, no history prepended)
 
 **Checkpoint**: `go test ./internal/memory/... ./internal/agent/... -race` passes. All three user stories independently verified.
 
