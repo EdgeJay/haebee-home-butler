@@ -11,18 +11,25 @@ import (
 	"github.com/EdgeJay/haebee-home-butler/internal/providers"
 )
 
+// ollamaChatClient is the subset of providers.OllamaClient used by OllamaAgentLoop.
+// Defined as an interface to allow test doubles.
+type ollamaChatClient interface {
+	Chat(ctx context.Context, systemPrompt string, messages []ollamaapi.Message) (string, error)
+}
+
 // OllamaAgentLoop implements gateway.AgentLoop using a local Ollama instance.
 // It is safe for concurrent use.
 type OllamaAgentLoop struct {
-	cfg    memory.WorkspaceConfig
-	client *providers.OllamaClient
-	logger *slog.Logger
+	cfg          memory.WorkspaceConfig
+	client       ollamaChatClient
+	historyStore *memory.ChatHistoryStore
+	logger       *slog.Logger
 }
 
 // NewOllamaAgentLoop constructs an OllamaAgentLoop with the given workspace
-// configuration, Ollama client, and logger.
-func NewOllamaAgentLoop(cfg memory.WorkspaceConfig, client *providers.OllamaClient, logger *slog.Logger) *OllamaAgentLoop {
-	return &OllamaAgentLoop{cfg: cfg, client: client, logger: logger}
+// configuration, Ollama client, history store, and logger.
+func NewOllamaAgentLoop(cfg memory.WorkspaceConfig, client *providers.OllamaClient, historyStore *memory.ChatHistoryStore, logger *slog.Logger) *OllamaAgentLoop {
+	return &OllamaAgentLoop{cfg: cfg, client: client, historyStore: historyStore, logger: logger}
 }
 
 // Dispatch assembles the system prompt and message history from the workspace
@@ -37,11 +44,12 @@ func (o *OllamaAgentLoop) Dispatch(ctx context.Context, msg gateway.Authenticate
 	systemPrompt := o.cfg.Soul.AssembleSystemPrompt(o.cfg.Identity)
 	systemPrompt = systemPrompt + "\n\n" + o.cfg.Procedures.AssembleSystemBlock()
 
-	var messages []ollamaapi.Message
-	messages = append(messages, ollamaapi.Message{
-		Role:    "user",
-		Content: msg.Text,
-	})
+	history := o.historyStore.Get(msg.SessionID)
+	messages := make([]ollamaapi.Message, 0, len(history)+1)
+	for _, turn := range history {
+		messages = append(messages, ollamaapi.Message{Role: turn.Role, Content: turn.Content})
+	}
+	messages = append(messages, ollamaapi.Message{Role: "user", Content: msg.Text})
 
 	o.logger.Debug("system prompt and messages assembled",
 		slog.String("component", "agent.OllamaAgentLoop"),
@@ -49,6 +57,7 @@ func (o *OllamaAgentLoop) Dispatch(ctx context.Context, msg gateway.Authenticate
 		slog.String("user_id", msg.SenderID),
 		slog.String("system_prompt", systemPrompt),
 		slog.Any("messages", messages),
+		slog.Int("history_turns", len(history)),
 	)
 
 	reply, err := o.client.Chat(ctx, systemPrompt, messages)
@@ -62,6 +71,7 @@ func (o *OllamaAgentLoop) Dispatch(ctx context.Context, msg gateway.Authenticate
 		return gateway.Response{}, err
 	}
 
+	o.historyStore.Append(msg.SessionID, msg.Text, reply)
 	return gateway.Response{Text: reply, SessionID: msg.SessionID}, nil
 }
 
