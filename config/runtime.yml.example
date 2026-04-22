@@ -19,3 +19,8 @@ standoff_duration: "1h"
 
 # Location to store AGENTS, IDENTITY, SOUL, USER and memory markdown files. Defaults to "workspace" if absent.
 workspace_dir: "workspace"
+
+# Maximum number of message turns (user + assistant) retained per session for
+# Ollama context. Oldest turns are dropped when this limit is exceeded.
+# Defaults to 50 if absent or 0 (25 full exchanges).
+max_history_turns: 50

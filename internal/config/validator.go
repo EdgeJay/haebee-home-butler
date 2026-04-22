@@ -33,6 +33,9 @@ func ValidateRuntimeConfig(cfg *RuntimeConfig) error {
 			return fmt.Errorf("runtime config: standoff_duration %q is not a valid duration: %w", cfg.StandoffDuration, err)
 		}
 	}
+	if cfg.MaxHistoryTurns < 0 {
+		return fmt.Errorf("runtime config: max_history_turns %d must not be negative (use 0 to apply the default)", cfg.MaxHistoryTurns)
+	}
 	if cfg.WorkspaceDir == "" {
 		cfg.WorkspaceDir = "workspace"
 	}

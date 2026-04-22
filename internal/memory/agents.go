@@ -23,16 +23,16 @@ func parseAgentProcedures(content string) AgentProcedures {
 	p.TaskWorkflows = sections["Task Workflows"]
 	p.MemoryRules = sections["Memory Rules"]
 	p.Escalation = sections["Escalation"]
-	p.SystemBlock = p.AssembleSystemBlock()
+	p.SystemBlock = p.AssembleSystemPrompt()
 
 	return p
 }
 
-// AssembleSystemBlock builds the system block injected as part of system prompt
+// AssembleSystemPrompt builds the system block injected as part of system prompt
 // into LLM calls. Non-empty sections are joined under a "# Agent Operating Instructions"
 // header; empty sections are omitted. Returns an empty string if all sections
 // are empty.
-func (p AgentProcedures) AssembleSystemBlock() string {
+func (p AgentProcedures) AssembleSystemPrompt() string {
 	type namedSection struct {
 		heading string
 		content string

@@ -26,6 +26,7 @@ type RuntimeConfig struct {
 	ConfigReloadInterval int    `yaml:"config_reload_interval"`
 	StandoffDuration     string `yaml:"standoff_duration"`
 	WorkspaceDir         string `yaml:"workspace_dir"`
+	MaxHistoryTurns      int    `yaml:"max_history_turns"`
 }
 
 // ChannelsConfig holds channel-specific settings loaded from config/channels.yml.
