@@ -99,6 +99,14 @@ func TestValidateRuntimeConfig(t *testing.T) {
 			name: "blank workspace_dir should default to workspace",
 			cfg:  &RuntimeConfig{GatewayPort: 8080, LogLevel: "info", ConfigReloadInterval: 10, StandoffDuration: "30m", WorkspaceDir: ""},
 		},
+		{
+			name: "max_history_turns zero is valid (use default)",
+			cfg:  &RuntimeConfig{GatewayPort: 8080, LogLevel: "info", ConfigReloadInterval: 10, MaxHistoryTurns: 0},
+		},
+		{
+			name: "max_history_turns positive is valid",
+			cfg:  &RuntimeConfig{GatewayPort: 8080, LogLevel: "info", ConfigReloadInterval: 10, MaxHistoryTurns: 100},
+		},
 	}
 
 	for _, tt := range tests {
@@ -184,6 +192,22 @@ func TestValidateChannelsConfig(t *testing.T) {
 				t.Fatalf("error %q does not contain %q", err.Error(), tt.wantErr)
 			}
 		})
+	}
+}
+
+func TestValidateRuntimeConfig_NegativeMaxHistoryTurns(t *testing.T) {
+	cfg := &RuntimeConfig{
+		GatewayPort:          8080,
+		LogLevel:             "info",
+		ConfigReloadInterval: 10,
+		MaxHistoryTurns:      -1,
+	}
+	err := ValidateRuntimeConfig(cfg)
+	if err == nil {
+		t.Fatal("expected error for negative MaxHistoryTurns, got nil")
+	}
+	if !containsString(err.Error(), "max_history_turns") {
+		t.Errorf("error %q does not mention max_history_turns", err.Error())
 	}
 }
 
