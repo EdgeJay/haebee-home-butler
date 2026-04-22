@@ -81,9 +81,9 @@
 
 **Purpose**: Config validation, test coverage completeness, and final end-to-end verification.
 
-- [ ] T013 [P] Add validation for `max_history_turns` to `ValidateRuntimeConfig` in `internal/config/validator.go`: if `cfg.MaxHistoryTurns < 0`, return a descriptive error; zero value is allowed (treated as "use default" in `NewChatHistoryStore`)
-- [ ] T014 [P] Add unit test `TestValidateRuntimeConfig_NegativeMaxHistoryTurns` to `internal/config/validator_test.go` asserting that a negative `MaxHistoryTurns` value returns an error from `ValidateRuntimeConfig`
-- [ ] T015 Run `go test ./... -race` from repository root and confirm all tests pass with no race conditions or failures
+- [x] T013 [P] Add validation for `max_history_turns` to `ValidateRuntimeConfig` in `internal/config/validator.go`: if `cfg.MaxHistoryTurns < 0`, return a descriptive error; zero value is allowed (treated as "use default" in `NewChatHistoryStore`)
+- [x] T014 [P] Add unit test `TestValidateRuntimeConfig_NegativeMaxHistoryTurns` to `internal/config/validator_test.go` asserting that a negative `MaxHistoryTurns` value returns an error from `ValidateRuntimeConfig`
+- [x] T015 Run `go test ./... -race` from repository root and confirm all tests pass with no race conditions or failures
 
 **Checkpoint**: Full test suite green with `-race`. Feature complete.
 
