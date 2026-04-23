@@ -29,11 +29,15 @@ func (s *stubOllamaClient) Chat(_ context.Context, _ string, messages []ollamaap
 }
 
 // newTestLoop builds an OllamaAgentLoop wired with the given stub client.
+// memStore and memExtractor are intentionally nil — Dispatch nil-guards both,
+// so ReadFacts returns "" and no background extraction is fired in tests.
 func newTestLoop(stub *stubOllamaClient, store *memory.ChatHistoryStore) *OllamaAgentLoop {
 	return &OllamaAgentLoop{
 		cfg:          memory.WorkspaceConfig{},
 		client:       stub,
 		historyStore: store,
+		memStore:     nil,
+		memExtractor: nil,
 		logger:       slog.New(slog.NewTextHandler(io.Discard, &slog.HandlerOptions{Level: slog.LevelError})),
 	}
 }
