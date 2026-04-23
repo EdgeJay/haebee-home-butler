@@ -56,7 +56,9 @@ func (o *OllamaAgentLoop) Dispatch(ctx context.Context, msg gateway.Authenticate
 
 	if o.memStore != nil {
 		if facts := o.memStore.ReadFacts(string(msg.ChannelType), msg.SenderID); facts != "" {
-			systemPrompt = systemPrompt + "\n\n## User Memory\n\n" + facts
+			systemPrompt = systemPrompt + "\n\n## User Memory\n\n" + facts +
+				"\n\nDo not re-ask for any information the user has already confirmed in this conversation — it is visible in the chat history above. " +
+				"When referencing facts from the User Memory section, mention them naturally in at most one sentence per response; do not recite the memory file verbatim."
 		}
 	}
 
