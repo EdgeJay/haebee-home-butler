@@ -211,6 +211,48 @@ func TestValidateRuntimeConfig_NegativeMaxHistoryTurns(t *testing.T) {
 	}
 }
 
+func TestValidateRuntimeConfig_NegativeMemorySummaryThreshold(t *testing.T) {
+	cfg := &RuntimeConfig{
+		GatewayPort:            8080,
+		LogLevel:               "info",
+		ConfigReloadInterval:   10,
+		MemorySummaryThreshold: -1,
+	}
+	err := ValidateRuntimeConfig(cfg)
+	if err == nil {
+		t.Fatal("expected error for negative MemorySummaryThreshold, got nil")
+	}
+	if !containsString(err.Error(), "memory_summary_threshold") {
+		t.Errorf("error %q does not mention memory_summary_threshold", err.Error())
+	}
+}
+
+func TestValidateRuntimeConfig_ZeroMemorySummaryThreshold(t *testing.T) {
+	cfg := &RuntimeConfig{
+		GatewayPort:            8080,
+		LogLevel:               "info",
+		ConfigReloadInterval:   10,
+		MemorySummaryThreshold: 0,
+	}
+	err := ValidateRuntimeConfig(cfg)
+	if err != nil {
+		t.Fatalf("expected no error for zero MemorySummaryThreshold (use default), got: %v", err)
+	}
+}
+
+func TestValidateRuntimeConfig_PositiveMemorySummaryThreshold(t *testing.T) {
+	cfg := &RuntimeConfig{
+		GatewayPort:            8080,
+		LogLevel:               "info",
+		ConfigReloadInterval:   10,
+		MemorySummaryThreshold: 20,
+	}
+	err := ValidateRuntimeConfig(cfg)
+	if err != nil {
+		t.Fatalf("expected no error for positive MemorySummaryThreshold, got: %v", err)
+	}
+}
+
 func containsString(s, substr string) bool {
 	return len(s) >= len(substr) && (s == substr || len(substr) == 0 ||
 		func() bool {

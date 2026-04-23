@@ -17,11 +17,11 @@
 
 **Purpose**: Extend the existing `RuntimeConfig` with the new `memory_summary_threshold` field. Unblocks all user stories that depend on the configurable summary threshold.
 
-- [ ] T001 Add `MemorySummaryThreshold int` field (YAML key `memory_summary_threshold`) to `RuntimeConfig` struct in `internal/config/loader.go`
-- [ ] T002 [P] Add `memory_summary_threshold: 20` entry to `config/runtime.yml`
-- [ ] T003 [P] Update `internal/config/loader_test.go` to assert `MemorySummaryThreshold` is parsed correctly from YAML (zero-value and explicit value cases)
-- [ ] T004 Add validation for `MemorySummaryThreshold` in `internal/config/validator.go` — return an error if value is negative, following the same pattern as `MaxHistoryTurns`
-- [ ] T005 [P] Update `internal/config/validator_test.go` to cover `MemorySummaryThreshold < 0` rejection and `MemorySummaryThreshold == 0` acceptance
+- [x] T001 Add `MemorySummaryThreshold int` field (YAML key `memory_summary_threshold`) to `RuntimeConfig` struct in `internal/config/loader.go`
+- [x] T002 [P] Add `memory_summary_threshold: 20` entry to `config/runtime.yml`
+- [x] T003 [P] Update `internal/config/loader_test.go` to assert `MemorySummaryThreshold` is parsed correctly from YAML (zero-value and explicit value cases)
+- [x] T004 Add validation for `MemorySummaryThreshold` in `internal/config/validator.go` — return an error if value is negative, following the same pattern as `MaxHistoryTurns`
+- [x] T005 [P] Update `internal/config/validator_test.go` to cover `MemorySummaryThreshold < 0` rejection and `MemorySummaryThreshold == 0` acceptance
 
 ---
 

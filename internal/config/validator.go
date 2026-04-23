@@ -36,6 +36,9 @@ func ValidateRuntimeConfig(cfg *RuntimeConfig) error {
 	if cfg.MaxHistoryTurns < 0 {
 		return fmt.Errorf("runtime config: max_history_turns %d must not be negative (use 0 to apply the default)", cfg.MaxHistoryTurns)
 	}
+	if cfg.MemorySummaryThreshold < 0 {
+		return fmt.Errorf("runtime config: memory_summary_threshold %d must not be negative (use 0 to apply the default)", cfg.MemorySummaryThreshold)
+	}
 	if cfg.WorkspaceDir == "" {
 		cfg.WorkspaceDir = "workspace"
 	}
