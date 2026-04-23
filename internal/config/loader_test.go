@@ -231,6 +231,43 @@ func TestLoadChannelsConfig_FileNotFound(t *testing.T) {
 	}
 }
 
+// --- RuntimeConfig.MemorySummaryThreshold tests ---
+
+func TestLoadRuntimeConfig_MemorySummaryThreshold_Explicit(t *testing.T) {
+	dir := t.TempDir()
+	path := writeFile(t, dir, "runtime.yml", `
+gateway_port: 8080
+log_level: info
+config_reload_interval: 10
+memory_summary_threshold: 15
+`)
+
+	cfg, err := LoadRuntimeConfig(path)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if cfg.MemorySummaryThreshold != 15 {
+		t.Errorf("memory_summary_threshold: got %d, want 15", cfg.MemorySummaryThreshold)
+	}
+}
+
+func TestLoadRuntimeConfig_MemorySummaryThreshold_Absent(t *testing.T) {
+	dir := t.TempDir()
+	path := writeFile(t, dir, "runtime.yml", `
+gateway_port: 8080
+log_level: info
+config_reload_interval: 10
+`)
+
+	cfg, err := LoadRuntimeConfig(path)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if cfg.MemorySummaryThreshold != 0 {
+		t.Errorf("memory_summary_threshold: got %d, want 0 when absent", cfg.MemorySummaryThreshold)
+	}
+}
+
 // --- RuntimeConfig.StandoffDuration tests ---
 
 func TestLoadRuntimeConfig_StandoffDuration_Parsed(t *testing.T) {

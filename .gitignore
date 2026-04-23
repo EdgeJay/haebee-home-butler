@@ -39,6 +39,7 @@ config/channels.yml
 config/runtime.yml
 
 # Workspace files
+workspace/memory/
 workspace/users/user_*_*.md
 workspace/users/USER_*_*.md
 

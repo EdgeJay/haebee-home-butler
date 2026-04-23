@@ -23,13 +23,23 @@ type OllamaAgentLoop struct {
 	cfg          memory.WorkspaceConfig
 	client       ollamaChatClient
 	historyStore *memory.ChatHistoryStore
+	memStore     *memory.UserMemoryStore
+	memExtractor *MemoryExtractor
 	logger       *slog.Logger
 }
 
 // NewOllamaAgentLoop constructs an OllamaAgentLoop with the given workspace
-// configuration, Ollama client, history store, and logger.
-func NewOllamaAgentLoop(cfg memory.WorkspaceConfig, client *providers.OllamaClient, historyStore *memory.ChatHistoryStore, logger *slog.Logger) *OllamaAgentLoop {
-	return &OllamaAgentLoop{cfg: cfg, client: client, historyStore: historyStore, logger: logger}
+// configuration, Ollama client, history store, memory store, and logger.
+// A MemoryExtractor is constructed internally from the provided stores.
+func NewOllamaAgentLoop(cfg memory.WorkspaceConfig, client *providers.OllamaClient, historyStore *memory.ChatHistoryStore, memStore *memory.UserMemoryStore, logger *slog.Logger) *OllamaAgentLoop {
+	return &OllamaAgentLoop{
+		cfg:          cfg,
+		client:       client,
+		historyStore: historyStore,
+		memStore:     memStore,
+		memExtractor: NewMemoryExtractor(client, memStore, historyStore, logger),
+		logger:       logger,
+	}
 }
 
 // Dispatch assembles the system prompt and message history from the workspace
@@ -43,6 +53,14 @@ func (o *OllamaAgentLoop) Dispatch(ctx context.Context, msg gateway.Authenticate
 
 	systemPrompt := o.cfg.Soul.AssembleSystemPrompt(o.cfg.Identity)
 	systemPrompt = systemPrompt + "\n\n" + o.cfg.Procedures.AssembleSystemPrompt()
+
+	if o.memStore != nil {
+		if facts := o.memStore.ReadFacts(string(msg.ChannelType), msg.SenderID); facts != "" {
+			systemPrompt = systemPrompt + "\n\n## User Memory\n\n" + facts +
+				"\n\nDo not re-ask for any information the user has already confirmed in this conversation — it is visible in the chat history above. " +
+				"When referencing facts from the User Memory section, mention them naturally in at most one sentence per response; do not recite the memory file verbatim."
+		}
+	}
 
 	history := o.historyStore.Get(msg.SessionID)
 	messages := make([]ollamaapi.Message, 0, len(history)+1)
@@ -72,6 +90,11 @@ func (o *OllamaAgentLoop) Dispatch(ctx context.Context, msg gateway.Authenticate
 	}
 
 	o.historyStore.Append(msg.SessionID, msg.Text, reply)
+
+	if o.memExtractor != nil {
+		go o.memExtractor.ExtractAndPersist(ctx, string(msg.ChannelType), msg.SenderID, msg.SessionID, msg.Text, reply)
+	}
+
 	return gateway.Response{Text: reply, SessionID: msg.SessionID}, nil
 }
 
