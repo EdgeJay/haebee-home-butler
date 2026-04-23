@@ -51,11 +51,9 @@ func NewMemoryExtractor(
 	}
 }
 
-// ExtractAndPersist runs Steps 1–2 of the memory extraction pipeline:
-//  1. Calls the LLM to extract Durable Facts from the exchange.
-//  2. Persists any extracted facts to the user's permanent memory file.
-//
-// Steps 3–5 (session summary) are implemented in T021.
+// ExtractAndPersist runs the full memory extraction pipeline after a successful
+// exchange. Steps 1–2 handle durable fact persistence; Steps 3–5 handle the
+// session summary when the turn count exceeds the configured threshold.
 // This method must never panic; all errors are logged and swallowed.
 func (e *MemoryExtractor) ExtractAndPersist(
 	ctx context.Context,
@@ -72,14 +70,68 @@ func (e *MemoryExtractor) ExtractAndPersist(
 		slog.String("action", "extract_and_persist"),
 	)
 
-	// Step 1 — Fact extraction.
+	// Step 1 — Fact extraction LLM call.
 	exchangeText := fmt.Sprintf("User: %s\nAssistant: %s", userMsg, agentReply)
-	messages := []ollamaapi.Message{
+	raw, err := e.client.Chat(ctx, durableFactExtractionPrompt, []ollamaapi.Message{
 		{Role: "user", Content: exchangeText},
-	}
-	raw, err := e.client.Chat(ctx, durableFactExtractionPrompt, messages)
+	})
 	if err != nil {
 		e.logger.Error("fact extraction LLM call failed",
+			slog.String("component", "agent.MemoryExtractor"),
+			slog.String("session_id", sessionID),
+			slog.String("user_id", senderID),
+			slog.String("action", "extraction_failed"),
+			slog.String("error", err.Error()),
+		)
+		return // LLM is unavailable; skip summary extraction too
+	}
+
+	// Step 2 — Write facts (errors logged, do not block summary step).
+	facts := parseBulletFacts(raw)
+	if len(facts) == 0 {
+		e.logger.Debug("no durable facts extracted",
+			slog.String("component", "agent.MemoryExtractor"),
+			slog.String("session_id", sessionID),
+			slog.String("user_id", senderID),
+			slog.String("action", "no_facts_extracted"),
+		)
+	} else {
+		if err := e.memStore.AppendFacts(channelType, senderID, facts); err != nil {
+			e.logger.Error("failed to write durable facts",
+				slog.String("component", "agent.MemoryExtractor"),
+				slog.String("session_id", sessionID),
+				slog.String("user_id", senderID),
+				slog.String("action", "write_failed"),
+				slog.String("error", err.Error()),
+			)
+		} else {
+			e.logger.Info("durable facts written",
+				slog.String("component", "agent.MemoryExtractor"),
+				slog.String("session_id", sessionID),
+				slog.String("user_id", senderID),
+				slog.String("action", "facts_written"),
+				slog.Int("fact_count", len(facts)),
+			)
+		}
+	}
+
+	// Step 3 — Summary threshold check.
+	turns := e.historyStore.Get(sessionID)
+	if len(turns) <= e.memStore.SummaryThreshold() {
+		return
+	}
+	if _, alreadyDone := e.summaryWrittenSessions.Load(sessionID); alreadyDone {
+		return
+	}
+
+	// Step 4 — Summary extraction LLM call.
+	historyMsgs := make([]ollamaapi.Message, 0, len(turns))
+	for _, t := range turns {
+		historyMsgs = append(historyMsgs, ollamaapi.Message{Role: t.Role, Content: t.Content})
+	}
+	rawSummary, err := e.client.Chat(ctx, sessionSummaryPrompt, historyMsgs)
+	if err != nil {
+		e.logger.Error("summary extraction LLM call failed",
 			slog.String("component", "agent.MemoryExtractor"),
 			slog.String("session_id", sessionID),
 			slog.String("user_id", senderID),
@@ -89,20 +141,18 @@ func (e *MemoryExtractor) ExtractAndPersist(
 		return
 	}
 
-	facts := parseBulletFacts(raw)
-	if len(facts) == 0 {
-		e.logger.Debug("no durable facts extracted",
-			slog.String("component", "agent.MemoryExtractor"),
-			slog.String("session_id", sessionID),
-			slog.String("user_id", senderID),
-			slog.String("action", "no_facts_extracted"),
-		)
+	bullets := parseBulletStrings(rawSummary)
+	if len(bullets) == 0 {
 		return
 	}
 
-	// Step 2 — Write facts.
-	if err := e.memStore.AppendFacts(channelType, senderID, facts); err != nil {
-		e.logger.Error("failed to write durable facts",
+	// Step 5 — Write daily summary.
+	summary := memory.SessionSummary{
+		Time:    time.Now().Format("15:04"),
+		Bullets: bullets,
+	}
+	if err := e.memStore.AppendDailySummary(channelType, senderID, summary); err != nil {
+		e.logger.Error("failed to write daily summary",
 			slog.String("component", "agent.MemoryExtractor"),
 			slog.String("session_id", sessionID),
 			slog.String("user_id", senderID),
@@ -112,12 +162,12 @@ func (e *MemoryExtractor) ExtractAndPersist(
 		return
 	}
 
-	e.logger.Info("durable facts written",
+	e.summaryWrittenSessions.Store(sessionID, struct{}{})
+	e.logger.Info("daily summary written",
 		slog.String("component", "agent.MemoryExtractor"),
 		slog.String("session_id", sessionID),
 		slog.String("user_id", senderID),
-		slog.String("action", "facts_written"),
-		slog.Int("fact_count", len(facts)),
+		slog.String("action", "daily_summary_written"),
 	)
 }
 
@@ -127,6 +177,16 @@ func (e *MemoryExtractor) ExtractAndPersist(
 func parseBulletFacts(raw string) []memory.DurableFact {
 	today := time.Now().Format("2006-01-02")
 	var facts []memory.DurableFact
+	for _, content := range parseBulletStrings(raw) {
+		facts = append(facts, memory.DurableFact{Date: today, Content: content})
+	}
+	return facts
+}
+
+// parseBulletStrings extracts the trimmed text from each Markdown bullet line
+// ("- " or "* " prefix). Non-bullet lines and empty lines are skipped.
+func parseBulletStrings(raw string) []string {
+	var out []string
 	for _, line := range strings.Split(raw, "\n") {
 		line = strings.TrimSpace(line)
 		var content string
@@ -139,8 +199,8 @@ func parseBulletFacts(raw string) []memory.DurableFact {
 			continue
 		}
 		if content != "" {
-			facts = append(facts, memory.DurableFact{Date: today, Content: content})
+			out = append(out, content)
 		}
 	}
-	return facts
+	return out
 }
