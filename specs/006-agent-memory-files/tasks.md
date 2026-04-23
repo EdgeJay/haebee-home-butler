@@ -67,7 +67,7 @@
 
 **Independent Test**: In a single session state your preferred wake-up time then continue with an unrelated task. Verify the agent never asks for your wake-up time again during that session. In a follow-up session verify the agent mentions the wake-up time naturally rather than asking.
 
-- [ ] T020 [US2] Extend the system prompt memory section in `Dispatch` in `internal/agent/loop.go` — append a concise instruction paragraph immediately after the `## User Memory` content: tell the LLM (a) never to re-ask for information already confirmed this session (visible in chat history), and (b) to reference prior-session facts from the memory section naturally in at most one sentence per response, not by reading the file verbatim; satisfies FR-007 and FR-008
+- [x] T020 [US2] Extend the system prompt memory section in `Dispatch` in `internal/agent/loop.go` — append a concise instruction paragraph immediately after the `## User Memory` content: tell the LLM (a) never to re-ask for information already confirmed this session (visible in chat history), and (b) to reference prior-session facts from the memory section naturally in at most one sentence per response, not by reading the file verbatim; satisfies FR-007 and FR-008
 
 **Checkpoint**: User Story 2 is complete. In-session deduplication and natural memory reference behaviour are active.
 
