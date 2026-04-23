@@ -90,9 +90,9 @@
 
 **Purpose**: Verify correctness, observability compliance, and integration across all stories.
 
-- [ ] T023 Run `go test ./...` from the repository root and confirm all existing and new tests pass with no compilation errors
-- [ ] T024 [P] Audit every log call in `internal/agent/memory_extractor.go` against the Article VIII logging requirements in `specs/006-agent-memory-files/contracts/memory-extractor.md` — confirm `component="agent.MemoryExtractor"`, `session_id`, `user_id`, `action`, and `fact_count` fields are present at the correct log levels (DEBUG/INFO/ERROR)
-- [ ] T025 [P] Walk through all six integration scenarios in `specs/006-agent-memory-files/quickstart.md` against the implemented code and confirm the described file-system state and log output match the implementation
+- [x] T023 Run `go test ./...` from the repository root and confirm all existing and new tests pass with no compilation errors
+- [x] T024 [P] Audit every log call in `internal/agent/memory_extractor.go` against the Article VIII logging requirements in `specs/006-agent-memory-files/contracts/memory-extractor.md` — confirm `component="agent.MemoryExtractor"`, `session_id`, `user_id`, `action`, and `fact_count` fields are present at the correct log levels (DEBUG/INFO/ERROR)
+- [x] T025 [P] Walk through all six integration scenarios in `specs/006-agent-memory-files/quickstart.md` against the implemented code and confirm the described file-system state and log output match the implementation
 
 ---
 
