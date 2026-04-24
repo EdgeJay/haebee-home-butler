@@ -71,6 +71,9 @@ func (o *OllamaClient) Chat(ctx context.Context, systemPrompt string, messages [
 		Model:    o.model,
 		Messages: fullMessages,
 		Stream:   &streamFalse,
+		Options: map[string]any{
+			"temperature": 0,
+		},
 	}
 
 	var reply string
