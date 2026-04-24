@@ -24,10 +24,10 @@ If no new facts were learned, return an empty response.
 - Do not infer feelings, emotions, or subjective states. Only concrete facts about the user's identity, preferences, habits, schedule, etc.
 - Each fact must be about the user, not about the assistant or general information.
 - Return facts as concise bullet points.
-- If bullet points need to refer to the user, use "the user" or "they" rather than a name or "You", "He" or "She", to avoid confusion with the preferred name fact.
-- If bullet points need to refer to the assistant, use "the assistant" rather than "I", to avoid confusion with the preferred name fact.
+- If the bullet point need to refer to the user, use "the user" or "they" rather than a name or "You", "He" or "She", to avoid confusion with the preferred name fact. This applies to all facts about the user.
+- If the bullet point need to refer to the assistant, use "the assistant" rather than "I", to avoid confusion with the preferred name fact. This applies to all facts about the assistant.
 - Do not include any explanations, commentary, or non-fact information. Return ONLY the bullet list.
-- Do not include conversational filler, greetings, or task results.`
+- Do not include any conversational filler, greetings, or task results.`
 
 const sessionSummaryPrompt = `You are a session summariser. Given the following conversation history, write a concise
 Markdown bullet list (1 to 5 bullets) summarising the key facts or decisions from this
