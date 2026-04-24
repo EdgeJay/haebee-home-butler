@@ -18,9 +18,9 @@ import (
 // stubOllamaClient is an in-package test double for ollamaChatClient.
 // It records every messages slice passed to Chat and returns a fixed reply.
 type stubOllamaClient struct {
-	calls   [][]ollamaapi.Message
-	reply   string
-	err     error
+	calls [][]ollamaapi.Message
+	reply string
+	err   error
 }
 
 func (s *stubOllamaClient) Chat(_ context.Context, _ string, messages []ollamaapi.Message) (string, error) {
@@ -242,7 +242,7 @@ func TestDispatch_NameAbsent_InjectsAskInstruction(t *testing.T) {
 		t.Fatalf("Dispatch: %v", err)
 	}
 
-	if !strings.Contains(stub.lastSystemPrompt, "Ask them what they would like to be called") {
+	if !strings.Contains(stub.lastSystemPrompt, "Ask them immediately what they would like to be called") {
 		t.Errorf("system prompt missing ask-for-name instruction; got:\n%s", stub.lastSystemPrompt)
 	}
 	if strings.Contains(stub.lastSystemPrompt, "Address them as") {

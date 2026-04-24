@@ -68,7 +68,7 @@ func (o *OllamaAgentLoop) Dispatch(ctx context.Context, msg gateway.Authenticate
 				". Address them as " + preferredName + " throughout this conversation."
 		} else {
 			systemPrompt = systemPrompt + "\n\n## User Identity\n\nYou do not yet know this user's preferred name. " +
-				"Ask them what they would like to be called at a natural, early point in the conversation. " +
+				"Ask them immediately what they would like to be called. " +
 				"Do not ask more than once per session."
 		}
 

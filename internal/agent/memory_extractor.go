@@ -2,7 +2,6 @@ package agent
 
 import (
 	"context"
-	"fmt"
 	"log/slog"
 	"strings"
 	"sync"
@@ -25,6 +24,8 @@ If no new facts were learned, return an empty response.
 - Do not infer feelings, emotions, or subjective states. Only concrete facts about the user's identity, preferences, habits, schedule, etc.
 - Each fact must be about the user, not about the assistant or general information.
 - Return facts as concise bullet points.
+- If bullet points need to refer to the user, use "the user" or "they" rather than a name or "You", "He" or "She", to avoid confusion with the preferred name fact.
+- If bullet points need to refer to the assistant, use "the assistant" rather than "I", to avoid confusion with the preferred name fact.
 - Do not include any explanations, commentary, or non-fact information. Return ONLY the bullet list.
 - Do not include conversational filler, greetings, or task results.`
 
@@ -77,12 +78,15 @@ func (e *MemoryExtractor) ExtractAndPersist(
 		slog.String("session_id", sessionID),
 		slog.String("user_id", senderID),
 		slog.String("action", "extract_and_persist"),
+		slog.String("userMsg", userMsg),
+		slog.String("agentReply", agentReply),
 	)
 
 	// Step 1 — Fact extraction LLM call.
-	exchangeText := fmt.Sprintf("User: %s\nAssistant: %s", userMsg, agentReply)
 	raw, err := e.client.Chat(ctx, durableFactExtractionPrompt, []ollamaapi.Message{
-		{Role: "user", Content: exchangeText},
+		{Role: "user", Content: userMsg},
+		{Role: "assistant", Content: agentReply},
+		{Role: "user", Content: "Start extracting facts from this exchange."},
 	})
 	if err != nil {
 		e.logger.Error("fact extraction LLM call failed",
@@ -94,6 +98,14 @@ func (e *MemoryExtractor) ExtractAndPersist(
 		)
 		return // LLM is unavailable; skip summary extraction too
 	}
+
+	e.logger.Debug("fact extract raw text",
+		slog.String("component", "agent.MemoryExtractor"),
+		slog.String("session_id", sessionID),
+		slog.String("user_id", senderID),
+		slog.String("action", "fact_extracted"),
+		slog.String("raw_text", raw),
+	)
 
 	// Step 2 — Write facts (errors logged, do not block summary step).
 	facts := parseBulletFacts(raw)
