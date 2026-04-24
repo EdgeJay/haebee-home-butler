@@ -56,11 +56,11 @@
 
 **Independent Test**: Remove or blank the `## Preferred Name` section from the memory file, send a message, reply with a name when asked, wait ~2 seconds, then verify the `## Preferred Name` section is written to the memory file. Start a new session and confirm the agent addresses you by name from the first response.
 
-- [ ] T005 [P] [US2] Add pure helper function `extractNameFromFacts(facts []DurableFact) string` in `internal/agent/memory_extractor.go`. The function iterates extracted fact strings and returns the first name it finds using case-insensitive prefix matching on these patterns: `"preferred name is "`, `"name is "`, `"called "`, `"goes by "`, `"wants to be called "`, `"likes to be called "`. Strip the matched prefix and trim the remainder; discard if empty or over 100 characters; return the first valid match or empty string if none found.
+- [x] T005 [P] [US2] Add pure helper function `extractNameFromFacts(facts []DurableFact) string` in `internal/agent/memory_extractor.go`. The function iterates extracted fact strings and returns the first name it finds using case-insensitive prefix matching on these patterns: `"preferred name is "`, `"name is "`, `"called "`, `"goes by "`, `"wants to be called "`, `"likes to be called "`. Strip the matched prefix and trim the remainder; discard if empty or over 100 characters; return the first valid match or empty string if none found.
 
-- [ ] T006 [US2] Extend `MemoryExtractor.ExtractAndPersist` in `internal/agent/memory_extractor.go` to call name persistence after Step 2 (facts written). After `AppendFacts` succeeds (or when facts were extracted but none are new), call `extractNameFromFacts(facts)`. If a non-empty name is returned AND `e.memStore.ReadPreferredName(channelType, senderID)` is currently empty, call `e.memStore.WritePreferredName(channelType, senderID, name)` and log an Info event `"preferred name saved"` with `user_id` and `name` fields. On write error, log and continue (do not abort the rest of extraction).
+- [x] T006 [US2] Extend `MemoryExtractor.ExtractAndPersist` in `internal/agent/memory_extractor.go` to call name persistence after Step 2 (facts written). After `AppendFacts` succeeds (or when facts were extracted but none are new), call `extractNameFromFacts(facts)`. If a non-empty name is returned AND `e.memStore.ReadPreferredName(channelType, senderID)` is currently empty, call `e.memStore.WritePreferredName(channelType, senderID, name)` and log an Info event `"preferred name saved"` with `user_id` and `name` fields. On write error, log and continue (do not abort the rest of extraction).
 
-- [ ] T007 [P] [US2] Add unit tests for `extractNameFromFacts` patterns and the name-save pipeline in `internal/agent/memory_extractor_test.go`. Cover: each recognised prefix pattern returns the name; unrecognised fact returns empty string; name over 100 chars is discarded; name already stored does not trigger a second write; write error is logged and does not panic. Use a stub `UserMemoryStore` or table-driven approach consistent with existing tests.
+- [x] T007 [P] [US2] Add unit tests for `extractNameFromFacts` patterns and the name-save pipeline in `internal/agent/memory_extractor_test.go`. Cover: each recognised prefix pattern returns the name; unrecognised fact returns empty string; name over 100 chars is discarded; name already stored does not trigger a second write; write error is logged and does not panic. Use a stub `UserMemoryStore` or table-driven approach consistent with existing tests.
 
 **Checkpoint**: `go test ./internal/agent/...` passes. After an exchange where the user gives their name, `WritePreferredName` is called and the `## Preferred Name` section appears in the memory file.
 
@@ -70,7 +70,7 @@
 
 **Purpose**: Full suite validation and end-to-end smoke test.
 
-- [ ] T008 Run `go test ./...` from the repository root. Fix any test failures introduced by this feature before marking complete.
+- [x] T008 Run `go test ./...` from the repository root. Fix any test failures introduced by this feature before marking complete.
 
 ---
 

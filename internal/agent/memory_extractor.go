@@ -115,6 +115,28 @@ func (e *MemoryExtractor) ExtractAndPersist(
 		}
 	}
 
+	// Step 2a — Preferred-name detection: scan extracted facts for a name
+	// phrase and persist it when none is yet stored for this user.
+	if detected := extractNameFromFacts(facts); detected != "" {
+		if e.memStore.ReadPreferredName(channelType, senderID) == "" {
+			if err := e.memStore.WritePreferredName(channelType, senderID, detected); err != nil {
+				e.logger.Error("failed to save preferred name",
+					slog.String("component", "agent.MemoryExtractor"),
+					slog.String("session_id", sessionID),
+					slog.String("user_id", senderID),
+					slog.String("error", err.Error()),
+				)
+			} else {
+				e.logger.Info("preferred name saved",
+					slog.String("component", "agent.MemoryExtractor"),
+					slog.String("session_id", sessionID),
+					slog.String("user_id", senderID),
+					slog.String("name", detected),
+				)
+			}
+		}
+	}
+
 	// Step 3 — Summary threshold check.
 	turns := e.historyStore.Get(sessionID)
 	if len(turns) <= e.memStore.SummaryThreshold() {
@@ -169,6 +191,42 @@ func (e *MemoryExtractor) ExtractAndPersist(
 		slog.String("user_id", senderID),
 		slog.String("action", "daily_summary_written"),
 	)
+}
+
+// extractNameFromFacts scans a slice of durable facts for a preferred-name
+// indicator and returns the first detected name. It searches each fact's
+// Content field (case-insensitively) for known name-indicating phrases and
+// returns the text that follows the matched phrase, trimmed and validated.
+// Returns an empty string if no name is found or all candidates are invalid.
+func extractNameFromFacts(facts []memory.DurableFact) string {
+	const maxLen = 100
+	prefixes := []string{
+		"preferred name is ",
+		"name is ",
+		"called ",
+		"goes by ",
+		"wants to be called ",
+		"likes to be called ",
+	}
+	for _, fact := range facts {
+		content := strings.TrimSpace(fact.Content)
+		lower := strings.ToLower(content)
+		for _, prefix := range prefixes {
+			idx := strings.Index(lower, prefix)
+			if idx < 0 {
+				continue
+			}
+			// Extract the name portion from the original-case content.
+			candidate := strings.TrimSpace(content[idx+len(prefix):])
+			// Strip trailing sentence punctuation.
+			candidate = strings.TrimRight(candidate, ".,;!?")
+			candidate = strings.TrimSpace(candidate)
+			if candidate != "" && len(candidate) <= maxLen {
+				return candidate
+			}
+		}
+	}
+	return ""
 }
 
 // parseBulletFacts parses a Markdown bullet list into DurableFact values.

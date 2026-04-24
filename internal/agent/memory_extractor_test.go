@@ -124,6 +124,154 @@ func TestExtractAndPersist_ThresholdNotExceeded_NoSummary(t *testing.T) {
 	}
 }
 
+// --- extractNameFromFacts ---
+
+func TestExtractNameFromFacts_PrefixPatterns(t *testing.T) {
+	cases := []struct {
+		name    string
+		content string
+		want    string
+	}{
+		{
+			name:    "preferred name is",
+			content: "Preferred name is Alice",
+			want:    "Alice",
+		},
+		{
+			name:    "name is",
+			content: "name is Bob",
+			want:    "Bob",
+		},
+		{
+			name:    "called",
+			content: "called Charlie",
+			want:    "Charlie",
+		},
+		{
+			name:    "goes by",
+			content: "goes by Dave",
+			want:    "Dave",
+		},
+		{
+			name:    "wants to be called",
+			content: "wants to be called Eve",
+			want:    "Eve",
+		},
+		{
+			name:    "likes to be called",
+			content: "likes to be called Frank",
+			want:    "Frank",
+		},
+		{
+			name:    "mixed case prefix",
+			content: "NAME IS Grace",
+			want:    "Grace",
+		},
+		{
+			name:    "prefix embedded in sentence",
+			content: "User's preferred name is Henry",
+			want:    "Henry",
+		},
+		{
+			name:    "trailing punctuation stripped",
+			content: "preferred name is Iris.",
+			want:    "Iris",
+		},
+		{
+			name:    "no matching pattern",
+			content: "Favourite colour: blue",
+			want:    "",
+		},
+		{
+			name:    "empty content",
+			content: "",
+			want:    "",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			facts := []memory.DurableFact{{Date: "2026-04-24", Content: tc.content}}
+			got := extractNameFromFacts(facts)
+			if got != tc.want {
+				t.Errorf("extractNameFromFacts(%q): want %q, got %q", tc.content, tc.want, got)
+			}
+		})
+	}
+}
+
+func TestExtractNameFromFacts_EmptySlice(t *testing.T) {
+	if got := extractNameFromFacts(nil); got != "" {
+		t.Errorf("extractNameFromFacts(nil): want empty, got %q", got)
+	}
+}
+
+func TestExtractNameFromFacts_NameTooLong_Discarded(t *testing.T) {
+	longName := strings.Repeat("A", 101)
+	facts := []memory.DurableFact{{Date: "2026-04-24", Content: "preferred name is " + longName}}
+	if got := extractNameFromFacts(facts); got != "" {
+		t.Errorf("extractNameFromFacts with overlong name: want empty, got %q", got)
+	}
+}
+
+func TestExtractNameFromFacts_FirstMatchReturned(t *testing.T) {
+	facts := []memory.DurableFact{
+		{Date: "2026-04-24", Content: "Favourite colour: blue"},
+		{Date: "2026-04-24", Content: "preferred name is Jack"},
+		{Date: "2026-04-24", Content: "preferred name is Jill"},
+	}
+	got := extractNameFromFacts(facts)
+	if got != "Jack" {
+		t.Errorf("extractNameFromFacts: want first match %q, got %q", "Jack", got)
+	}
+}
+
+// --- name-save pipeline in ExtractAndPersist ---
+
+func TestExtractAndPersist_NameFactSaved(t *testing.T) {
+	stub := &stubOllamaClient{reply: "- preferred name is Kate"}
+	e, memStore, _ := newTestExtractor(t, stub)
+
+	e.ExtractAndPersist(context.Background(), "telegram", "kate", "s1", "call me Kate", "Sure!")
+
+	got := memStore.ReadPreferredName("telegram", "kate")
+	if got != "Kate" {
+		t.Errorf("ReadPreferredName after ExtractAndPersist: want %q, got %q", "Kate", got)
+	}
+}
+
+func TestExtractAndPersist_NameAlreadyStored_NotOverwritten(t *testing.T) {
+	stub := &stubOllamaClient{reply: "- preferred name is NewName"}
+	e, memStore, _ := newTestExtractor(t, stub)
+
+	// Pre-store a name.
+	if err := memStore.WritePreferredName("telegram", "lara", "Lara"); err != nil {
+		t.Fatalf("WritePreferredName: %v", err)
+	}
+
+	e.ExtractAndPersist(context.Background(), "telegram", "lara", "s1", "hi", "hello")
+
+	got := memStore.ReadPreferredName("telegram", "lara")
+	if got != "Lara" {
+		t.Errorf("ReadPreferredName: existing name overwritten; want %q, got %q", "Lara", got)
+	}
+	// Section heading must appear exactly once.
+	content := memStore.ReadFacts("telegram", "lara")
+	if count := strings.Count(content, "## Preferred Name"); count != 1 {
+		t.Errorf("expected section heading once, found %d times; content:\n%s", count, content)
+	}
+}
+
+func TestExtractAndPersist_NoNameFact_NoPreferredNameSaved(t *testing.T) {
+	stub := &stubOllamaClient{reply: "- Favourite colour: red"}
+	e, memStore, _ := newTestExtractor(t, stub)
+
+	e.ExtractAndPersist(context.Background(), "telegram", "mike", "s1", "hi", "hello")
+
+	if got := memStore.ReadPreferredName("telegram", "mike"); got != "" {
+		t.Errorf("ReadPreferredName: want empty when no name fact, got %q", got)
+	}
+}
+
 // TestExtractAndPersist_WriteError_DoesNotPanic verifies that an AppendFacts
 // write error is handled gracefully — no panic, error logged.
 func TestExtractAndPersist_WriteError_DoesNotPanic(t *testing.T) {
