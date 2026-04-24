@@ -65,7 +65,7 @@ func main() {
 	}
 
 	ollamaBaseURL := utils.EnvOrDefault("OLLAMA_BASE_URL", "http://localhost:11434")
-	ollamaModel := utils.EnvOrDefault("OLLAMA_MODEL", "qwen3.5:4b")
+	ollamaModel := utils.EnvOrDefault("OLLAMA_MODEL", "llama3.2:1b")
 	ollamaClient := providers.NewOllamaClient(ollamaBaseURL, ollamaModel, logger)
 
 	if err := ollamaClient.HealthCheck(context.Background()); err != nil {
