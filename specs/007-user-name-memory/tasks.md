@@ -30,7 +30,7 @@
 
 - [x] T001 Add pure function `upsertPreferredName(existing, senderID, channelType, name string) string` plus methods `ReadPreferredName(channelType, senderID string) string` and `WritePreferredName(channelType, senderID, name string) error` to `internal/memory/user_memory.go`. `upsertPreferredName` inserts or replaces a `## Preferred Name` section immediately after the `# User Memory` header line. `ReadPreferredName` calls `ReadFacts` then `parseSections` and returns the trimmed `## Preferred Name` body (empty string if absent). `WritePreferredName` trims the name, returns nil without writing for empty names or names over 100 chars, reads the current file, calls `upsertPreferredName`, writes back under the per-user mutex, and creates the memory directory if needed.
 
-- [ ] T002 Add unit tests for `upsertPreferredName`, `ReadPreferredName`, and `WritePreferredName` in `internal/memory/user_memory_test.go`. Cover: new file (no header yet), existing file without `## Preferred Name` section, existing file with `## Preferred Name` section (update/upsert), empty name rejected, name over 100 chars rejected, file with existing facts preserved after upsert.
+- [x] T002 Add unit tests for `upsertPreferredName`, `ReadPreferredName`, and `WritePreferredName` in `internal/memory/user_memory_test.go`. Cover: new file (no header yet), existing file without `## Preferred Name` section, existing file with `## Preferred Name` section (update/upsert), empty name rejected, name over 100 chars rejected, file with existing facts preserved after upsert.
 
 **Checkpoint**: `go test ./internal/memory/...` passes. `ReadPreferredName` and `WritePreferredName` are ready to use.
 
