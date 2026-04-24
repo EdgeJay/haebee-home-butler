@@ -55,6 +55,22 @@ func (o *OllamaAgentLoop) Dispatch(ctx context.Context, msg gateway.Authenticate
 	systemPrompt = systemPrompt + "\n\n" + o.cfg.Procedures.AssembleSystemPrompt()
 
 	if o.memStore != nil {
+		preferredName := o.memStore.ReadPreferredName(string(msg.ChannelType), msg.SenderID)
+		o.logger.Debug("preferred name lookup",
+			slog.String("component", "agent.OllamaAgentLoop"),
+			slog.String("session_id", msg.SessionID),
+			slog.String("user_id", msg.SenderID),
+			slog.Bool("name_found", preferredName != ""),
+		)
+		if preferredName != "" {
+			systemPrompt = systemPrompt + "\n\n## User Identity\n\nThe user's preferred name is " + preferredName +
+				". Address them as " + preferredName + " throughout this conversation."
+		} else {
+			systemPrompt = systemPrompt + "\n\n## User Identity\n\nYou do not yet know this user's preferred name. " +
+				"Ask them what they would like to be called at a natural, early point in the conversation. " +
+				"Do not ask more than once per session."
+		}
+
 		if facts := o.memStore.ReadFacts(string(msg.ChannelType), msg.SenderID); facts != "" {
 			systemPrompt = systemPrompt + "\n\n## User Memory\n\n" + facts +
 				"\n\nDo not re-ask for any information the user has already confirmed in this conversation — it is visible in the chat history above. " +

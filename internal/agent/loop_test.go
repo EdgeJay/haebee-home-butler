@@ -5,10 +5,12 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	"strings"
 	"testing"
 
 	ollamaapi "github.com/ollama/ollama/api"
 
+	"github.com/EdgeJay/haebee-home-butler/internal/config"
 	"github.com/EdgeJay/haebee-home-butler/internal/gateway"
 	"github.com/EdgeJay/haebee-home-butler/internal/memory"
 )
@@ -136,6 +138,128 @@ func TestDispatch_NewSessionID_StartsEmpty(t *testing.T) {
 	}
 	if stub.calls[0][0].Role != "user" || stub.calls[0][0].Content != "first message" {
 		t.Errorf("unexpected message: %+v", stub.calls[0][0])
+	}
+}
+
+// systemPromptStub records the system prompt passed to Chat for assertion.
+type systemPromptStub struct {
+	lastSystemPrompt string
+	reply            string
+}
+
+func (s *systemPromptStub) Chat(_ context.Context, systemPrompt string, _ []ollamaapi.Message) (string, error) {
+	s.lastSystemPrompt = systemPrompt
+	return s.reply, nil
+}
+
+// newTestLoopWithMemStore builds an OllamaAgentLoop wired with a real UserMemoryStore.
+func newTestLoopWithMemStore(stub ollamaChatClient, histStore *memory.ChatHistoryStore, memStore *memory.UserMemoryStore) *OllamaAgentLoop {
+	return &OllamaAgentLoop{
+		cfg:          memory.WorkspaceConfig{},
+		client:       stub,
+		historyStore: histStore,
+		memStore:     memStore,
+		memExtractor: nil,
+		logger:       slog.New(slog.NewTextHandler(io.Discard, &slog.HandlerOptions{Level: slog.LevelError})),
+	}
+}
+
+func telegramMsg(sessionID, senderID, text string) gateway.AuthenticatedMessage {
+	return gateway.AuthenticatedMessage{
+		InboundMessage: gateway.InboundMessage{
+			SenderID:    senderID,
+			ChannelType: config.ChannelTelegram,
+			Text:        text,
+		},
+		SessionID: sessionID,
+	}
+}
+
+func TestDispatch_NamePresent_InjectsAddressInstruction(t *testing.T) {
+	dir := t.TempDir()
+	memStore := memory.NewUserMemoryStore(dir, 20)
+	if err := memStore.WritePreferredName("telegram", "alice", "Alice"); err != nil {
+		t.Fatalf("WritePreferredName: %v", err)
+	}
+
+	stub := &systemPromptStub{reply: "hello"}
+	loop := newTestLoopWithMemStore(stub, memory.NewChatHistoryStore(50), memStore)
+
+	_, err := loop.Dispatch(context.Background(), telegramMsg("s1", "alice", "hi"))
+	if err != nil {
+		t.Fatalf("Dispatch: %v", err)
+	}
+
+	if !strings.Contains(stub.lastSystemPrompt, "Address them as Alice") {
+		t.Errorf("system prompt missing address instruction; got:\n%s", stub.lastSystemPrompt)
+	}
+	if strings.Contains(stub.lastSystemPrompt, "Ask them what they would like to be called") {
+		t.Errorf("system prompt must not contain ask-for-name when name is known; got:\n%s", stub.lastSystemPrompt)
+	}
+}
+
+func TestDispatch_NamePresent_IncludesNameInIdentityBlock(t *testing.T) {
+	dir := t.TempDir()
+	memStore := memory.NewUserMemoryStore(dir, 20)
+	if err := memStore.WritePreferredName("telegram", "bob", "Bobby"); err != nil {
+		t.Fatalf("WritePreferredName: %v", err)
+	}
+
+	stub := &systemPromptStub{reply: "hi"}
+	loop := newTestLoopWithMemStore(stub, memory.NewChatHistoryStore(50), memStore)
+
+	_, err := loop.Dispatch(context.Background(), telegramMsg("s1", "bob", "hello"))
+	if err != nil {
+		t.Fatalf("Dispatch: %v", err)
+	}
+
+	if !strings.Contains(stub.lastSystemPrompt, "Bobby") {
+		t.Errorf("system prompt missing stored name; got:\n%s", stub.lastSystemPrompt)
+	}
+	if !strings.Contains(stub.lastSystemPrompt, "## User Identity") {
+		t.Errorf("system prompt missing ## User Identity section; got:\n%s", stub.lastSystemPrompt)
+	}
+}
+
+func TestDispatch_NameAbsent_InjectsAskInstruction(t *testing.T) {
+	dir := t.TempDir()
+	memStore := memory.NewUserMemoryStore(dir, 20)
+	// Intentionally no WritePreferredName call — name unknown.
+
+	stub := &systemPromptStub{reply: "hello"}
+	loop := newTestLoopWithMemStore(stub, memory.NewChatHistoryStore(50), memStore)
+
+	_, err := loop.Dispatch(context.Background(), telegramMsg("s1", "nobody", "hi"))
+	if err != nil {
+		t.Fatalf("Dispatch: %v", err)
+	}
+
+	if !strings.Contains(stub.lastSystemPrompt, "Ask them what they would like to be called") {
+		t.Errorf("system prompt missing ask-for-name instruction; got:\n%s", stub.lastSystemPrompt)
+	}
+	if strings.Contains(stub.lastSystemPrompt, "Address them as") {
+		t.Errorf("system prompt must not contain address instruction when name is unknown; got:\n%s", stub.lastSystemPrompt)
+	}
+}
+
+func TestDispatch_NilMemStore_NoUserIdentityBlock(t *testing.T) {
+	stub := &systemPromptStub{reply: "hello"}
+	loop := &OllamaAgentLoop{
+		cfg:          memory.WorkspaceConfig{},
+		client:       stub,
+		historyStore: memory.NewChatHistoryStore(50),
+		memStore:     nil,
+		memExtractor: nil,
+		logger:       slog.New(slog.NewTextHandler(io.Discard, &slog.HandlerOptions{Level: slog.LevelError})),
+	}
+
+	_, err := loop.Dispatch(context.Background(), telegramMsg("s1", "user1", "hi"))
+	if err != nil {
+		t.Fatalf("Dispatch: %v", err)
+	}
+
+	if strings.Contains(stub.lastSystemPrompt, "## User Identity") {
+		t.Errorf("nil memStore must not inject ## User Identity; got:\n%s", stub.lastSystemPrompt)
 	}
 }
 
