@@ -3,15 +3,17 @@ package memory
 import (
 	"fmt"
 	"strings"
+
+	"github.com/EdgeJay/haebee-home-butler/internal/utils"
 )
 
 // AgentSoul holds the parsed content of workspace/SOUL.md.
 type AgentSoul struct {
-	WhoYouAre  string
-	Tone       string
-	HardLimits string
+	WhoYouAre    string
+	Tone         string
+	HardLimits   string
 	Capabilities string
-	RawContent string
+	RawContent   string
 }
 
 // parseSoul parses SOUL.md content into an AgentSoul.
@@ -31,9 +33,14 @@ func parseSoul(content string) AgentSoul {
 // AssembleSystemPrompt builds the LLM system prompt by prepending the identity
 // preamble to all non-empty SOUL.md sections joined with double newlines.
 func (s AgentSoul) AssembleSystemPrompt(identity AgentIdentity) string {
+	// current time in human-readable format in the agent's local timezone
+	currentDateTime, err := utils.CurrentDateTimeInTimezone(identity.Timezone)
+	if err != nil {
+		currentDateTime = "unknown"
+	}
 	preamble := fmt.Sprintf(
-		"You are %s (%s). Your Agent ID is %s. Your local timezone is %s.",
-		identity.Name, identity.Role, identity.AgentID, identity.Timezone,
+		"You are %s (%s). Your Agent ID is %s. Your local timezone is %s. The current date & time is %s.",
+		identity.Name, identity.Role, identity.AgentID, identity.Timezone, currentDateTime,
 	)
 
 	parts := []string{preamble}
