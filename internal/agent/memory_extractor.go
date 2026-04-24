@@ -13,11 +13,20 @@ import (
 	"github.com/EdgeJay/haebee-home-butler/internal/memory"
 )
 
-const durableFactExtractionPrompt = `You are a memory recorder. Given the following user-assistant exchange, extract any new,
-durable facts about the user (e.g., preferred name, preferences, habits, schedule).
+const durableFactExtractionPrompt = `You are a memory recorder.
+Given the following exchange between the user and the assistant extract any new, durable facts about 
+the user (e.g., preferred name, preferences, habits, schedule).
 Return ONLY a Markdown bullet list of concise facts (one fact per bullet).
 If no new facts were learned, return an empty response.
-Do not include conversational filler, greetings, or task results.`
+
+## Hard rules
+
+- Only extract facts that are explicitly stated in the exchange. Do not infer or assume anything not directly supported by the text.
+- Do not infer feelings, emotions, or subjective states. Only concrete facts about the user's identity, preferences, habits, schedule, etc.
+- Each fact must be about the user, not about the assistant or general information.
+- Return facts as concise bullet points.
+- Do not include any explanations, commentary, or non-fact information. Return ONLY the bullet list.
+- Do not include conversational filler, greetings, or task results.`
 
 const sessionSummaryPrompt = `You are a session summariser. Given the following conversation history, write a concise
 Markdown bullet list (1 to 5 bullets) summarising the key facts or decisions from this
