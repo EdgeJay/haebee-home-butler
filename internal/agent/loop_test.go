@@ -30,6 +30,10 @@ func (s *stubOllamaClient) Chat(_ context.Context, _ string, messages []ollamaap
 	return s.reply, s.err
 }
 
+func (s *stubOllamaClient) Generate(_ context.Context, _ string) (string, error) {
+	return s.reply, s.err
+}
+
 // newTestLoop builds an OllamaAgentLoop wired with the given stub client.
 // memStore and memExtractor are intentionally nil — Dispatch nil-guards both,
 // so ReadFacts returns "" and no background extraction is fired in tests.
@@ -149,6 +153,10 @@ type systemPromptStub struct {
 
 func (s *systemPromptStub) Chat(_ context.Context, systemPrompt string, _ []ollamaapi.Message) (string, error) {
 	s.lastSystemPrompt = systemPrompt
+	return s.reply, nil
+}
+
+func (s *systemPromptStub) Generate(_ context.Context, _ string) (string, error) {
 	return s.reply, nil
 }
 

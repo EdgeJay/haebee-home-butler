@@ -51,6 +51,52 @@ func (o *OllamaClient) HealthCheck(ctx context.Context) error {
 	return nil
 }
 
+// Generate sends a request to Ollama with the given prompt to generate a response.
+// Unlike Chat, Generate does not allow for a system prompt or message history; it's a simple one-shot generation.
+// Every call is logged with latency, provider, model, and an approximate input size estimate.
+func (o *OllamaClient) Generate(ctx context.Context, prompt string) (string, error) {
+	start := time.Now()
+
+	streamFalse := false
+	req := &ollamaapi.GenerateRequest{
+		Model:   o.model,
+		Prompt:  prompt,
+		Stream:  &streamFalse,
+		Options: map[string]any{"temperature": 0},
+	}
+
+	var reply string
+	err := o.client.Generate(ctx, req, func(resp ollamaapi.GenerateResponse) error {
+		reply += resp.Response
+		return nil
+	})
+
+	latency := time.Since(start)
+	inputEstimate := estimateTokens("", []ollamaapi.Message{{Role: "user", Content: prompt}})
+
+	if err != nil {
+		o.logger.Error("ollama generate failed",
+			slog.String("component", "providers.OllamaClient"),
+			slog.String("provider", "ollama"),
+			slog.String("model", o.model),
+			slog.Int("input_tokens_estimate", inputEstimate),
+			slog.Duration("latency", latency),
+			slog.String("error", err.Error()),
+		)
+		return "", fmt.Errorf("ollama generate: %w", err)
+	}
+
+	o.logger.Info("ollama generate completed",
+		slog.String("component", "providers.OllamaClient"),
+		slog.String("provider", "ollama"),
+		slog.String("model", o.model),
+		slog.Int("input_tokens_estimate", inputEstimate),
+		slog.Duration("latency", latency),
+	)
+
+	return reply, nil
+}
+
 // Chat sends a chat request to Ollama with the given system prompt and message
 // history, returning the model's reply text. Every call is logged with latency,
 // provider, model, and an approximate input size estimate.

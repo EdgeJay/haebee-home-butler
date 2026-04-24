@@ -15,6 +15,7 @@ import (
 // Defined as an interface to allow test doubles.
 type ollamaChatClient interface {
 	Chat(ctx context.Context, systemPrompt string, messages []ollamaapi.Message) (string, error)
+	Generate(ctx context.Context, prompt string) (string, error)
 }
 
 // OllamaAgentLoop implements gateway.AgentLoop using a local Ollama instance.
