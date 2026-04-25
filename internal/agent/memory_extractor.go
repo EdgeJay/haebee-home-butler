@@ -2,6 +2,7 @@ package agent
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"strings"
 	"sync"
@@ -20,16 +21,41 @@ If no new facts were learned, return an empty response.
 
 ## Hard rules
 
-- If the user mentions a preferred name or nickname, extract it as a fact with the phrase starting with "The user's preferred name is X", "The user wants to be called X", or "The user likes to be called X". This allows the agent to learn how the user wants to be addressed. Do not use "You", "He", "She" or any other pronouns in this fact; use "the user" or "they" to avoid confusion with the preferred name itself.
+- This is an extraction of durable facts about the user, so irrelevant information including information about the assistant, general information, or transient information about the user's current feelings or emotions should not be included.
+- Only concrete facts about the user's identity, preferences, habits, schedule, etc. should be included.
+- No usage of pronouns like "you", "I", "they", "he", or "she" in the facts, to avoid confusion with the preferred name fact. Must and always refer to the user as "the user" and the assistant as "the assistant" in the facts.
+- If the user mentions a preferred name or nickname, extract it as a fact with the phrase starting with "The user's preferred name is X", "The user wants to be called X", or "The user likes to be called X".
+- Until the user provides a preferred name, do not make assumptions and use any name or pronoun to refer to the user in the facts. Use phrases like "the user" instead.
 - Only extract facts that are explicitly stated in the exchange. Do not infer or assume anything not directly supported by the text.
-- Do not infer feelings, emotions, or subjective states. Only concrete facts about the user's identity, preferences, habits, schedule, etc.
-- Each fact must be about the user, not about the assistant or general information.
 - Return facts as concise bullet points.
-- If the bullet point need to refer to the user, use "the user" or "they" rather than a name or "You", "He" or "She", to avoid confusion with the preferred name fact. This applies to all facts about the user.
-- If the bullet point need to refer to the assistant, use "the assistant" rather than "I", to avoid confusion with the preferred name fact. This applies to all facts about the assistant.
+- If the bullet point need to refer to the user, strictly use "the user" rather than a name or "You", "I", "He" or "She", to avoid confusion with the preferred name fact. This applies to all facts about the user.
 - Do not include any explanations, commentary, or non-fact information. Return ONLY the bullet list.
 - Do not include any conversational filler, greetings, or task results.
 - Do not record absence of information. Only record positive, confirmed facts. Do not write bullets like "there is no mention of X" or "no information about Y was provided".`
+
+const durableFactExtractionTemplate = `The following is a conversation between a user and an assistant represented by the sections "### User" and "### Assistant".
+
+Rules:
+- Extract any new, durable facts about the user that are explicitly stated in this exchange.
+- Return ONLY a Markdown bullet list of concise facts (one fact per bullet).
+- If no new facts were learned, return an empty response.
+
+---
+
+## Conversation
+
+### User
+
+%s
+
+### Assistant
+
+%s
+
+---
+
+Now extract durable facts about the user from this exchange, following the rules described above.
+`
 
 const sessionSummaryPrompt = `You are a session summariser. Given the following conversation history, write a concise
 Markdown bullet list (1 to 5 bullets) summarising the key facts or decisions from this
@@ -82,13 +108,12 @@ func (e *MemoryExtractor) ExtractAndPersist(
 		slog.String("action", "extract_and_persist"),
 		slog.String("userMsg", userMsg),
 		slog.String("agentReply", agentReply),
+		slog.String("extractionText", fmt.Sprintf(durableFactExtractionTemplate, userMsg, agentReply)),
 	)
 
 	// Step 1 — Fact extraction LLM call.
 	raw, err := e.client.Chat(ctx, durableFactExtractionPrompt, []ollamaapi.Message{
-		{Role: "user", Content: userMsg},
-		{Role: "assistant", Content: agentReply},
-		{Role: "user", Content: "Start extracting facts from this exchange."},
+		{Role: "user", Content: fmt.Sprintf(durableFactExtractionTemplate, userMsg, agentReply)},
 	})
 	if err != nil {
 		e.logger.Error("fact extraction LLM call failed",
