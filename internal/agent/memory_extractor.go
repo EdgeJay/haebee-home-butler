@@ -2,6 +2,7 @@ package agent
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"strings"
 	"sync"
@@ -31,6 +32,15 @@ If no new facts were learned, return an empty response.
 - Do not include any conversational filler, greetings, or task results.
 - Do not record absence of information. Only record positive, confirmed facts. Do not write bullets like "there is no mention of X" or "no information about Y was provided".`
 
+const durableFactExtractionTemplate = `The following is a conversation between a user and an assistant.
+Extract any new, durable facts about the user that are explicitly stated in this exchange. Return ONLY a Markdown bullet list of concise facts (one fact per bullet). If no new facts were learned, return an empty response.
+
+## Conversation
+
+User: %s
+
+Assistant: %s
+`
 const sessionSummaryPrompt = `You are a session summariser. Given the following conversation history, write a concise
 Markdown bullet list (1 to 5 bullets) summarising the key facts or decisions from this
 session. Focus on what is useful to remember for future sessions.
@@ -86,9 +96,7 @@ func (e *MemoryExtractor) ExtractAndPersist(
 
 	// Step 1 — Fact extraction LLM call.
 	raw, err := e.client.Chat(ctx, durableFactExtractionPrompt, []ollamaapi.Message{
-		{Role: "user", Content: userMsg},
-		{Role: "assistant", Content: agentReply},
-		{Role: "user", Content: "Start extracting facts from this exchange."},
+		{Role: "user", Content: fmt.Sprintf(durableFactExtractionTemplate, userMsg, agentReply)},
 	})
 	if err != nil {
 		e.logger.Error("fact extraction LLM call failed",
