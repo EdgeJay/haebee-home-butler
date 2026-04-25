@@ -80,6 +80,84 @@ func TestReadFacts_PresentFile_ReturnsContent(t *testing.T) {
 	}
 }
 
+// --- PermanentMemoryFileExists ---
+
+func TestPermanentMemoryFileExists_AbsentFile_ReturnsFalse(t *testing.T) {
+	dir := t.TempDir()
+	s := NewUserMemoryStore(dir, 20)
+	if s.PermanentMemoryFileExists("telegram", "nobody") {
+		t.Error("expected false for absent file, got true")
+	}
+}
+
+func TestPermanentMemoryFileExists_PresentFile_ReturnsTrue(t *testing.T) {
+	dir := t.TempDir()
+	s := NewUserMemoryStore(dir, 20)
+
+	memDir := filepath.Join(dir, "memory")
+	if err := os.MkdirAll(memDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	path := s.MemoryFilePath("telegram", "alice")
+	if err := os.WriteFile(path, []byte("# User Memory — alice (telegram)\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	if !s.PermanentMemoryFileExists("telegram", "alice") {
+		t.Error("expected true for present file, got false")
+	}
+}
+
+func TestPermanentMemoryFileExists_TrueAfterAppendFacts(t *testing.T) {
+	dir := t.TempDir()
+	s := NewUserMemoryStore(dir, 20)
+
+	if s.PermanentMemoryFileExists("telegram", "bob") {
+		t.Fatal("expected false before any write")
+	}
+	if err := s.AppendFacts("telegram", "bob", []DurableFact{
+		{Date: "2026-04-25", Content: "Likes coffee"},
+	}); err != nil {
+		t.Fatalf("AppendFacts: %v", err)
+	}
+	if !s.PermanentMemoryFileExists("telegram", "bob") {
+		t.Error("expected true after AppendFacts, got false")
+	}
+}
+
+func TestPermanentMemoryFileExists_TrueAfterWritePreferredName(t *testing.T) {
+	dir := t.TempDir()
+	s := NewUserMemoryStore(dir, 20)
+
+	if s.PermanentMemoryFileExists("telegram", "carol") {
+		t.Fatal("expected false before any write")
+	}
+	if err := s.WritePreferredName("telegram", "carol", "Carol"); err != nil {
+		t.Fatalf("WritePreferredName: %v", err)
+	}
+	if !s.PermanentMemoryFileExists("telegram", "carol") {
+		t.Error("expected true after WritePreferredName, got false")
+	}
+}
+
+func TestPermanentMemoryFileExists_IsolatedPerUser(t *testing.T) {
+	dir := t.TempDir()
+	s := NewUserMemoryStore(dir, 20)
+
+	if err := s.AppendFacts("telegram", "user1", []DurableFact{
+		{Date: "2026-04-25", Content: "Fact for user1"},
+	}); err != nil {
+		t.Fatalf("AppendFacts: %v", err)
+	}
+
+	if !s.PermanentMemoryFileExists("telegram", "user1") {
+		t.Error("expected true for user1, got false")
+	}
+	if s.PermanentMemoryFileExists("telegram", "user2") {
+		t.Error("expected false for user2 (different user), got true")
+	}
+}
+
 // --- AppendFacts ---
 
 func TestAppendFacts_CreatesDirectoryAndFile(t *testing.T) {

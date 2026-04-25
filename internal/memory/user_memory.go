@@ -97,6 +97,15 @@ func (s *UserMemoryStore) userMutex(channelType, senderID string) *sync.Mutex {
 	return v.(*sync.Mutex)
 }
 
+// Returns true if the permanent memory file for the given user exists, false if it does not exist
+func (s *UserMemoryStore) PermanentMemoryFileExists(channelType, senderID string) bool {
+	path := s.MemoryFilePath(channelType, senderID)
+	if _, statErr := os.Stat(path); errors.Is(statErr, os.ErrNotExist) {
+		return false
+	}
+	return true
+}
+
 // AppendFacts appends Durable Fact bullets to the permanent memory file,
 // creating the file and the memory/ directory if needed. Facts with empty
 // Content (after trimming) are skipped. Safe for concurrent use via a
@@ -125,11 +134,9 @@ func (s *UserMemoryStore) AppendFacts(channelType, senderID string, facts []Dura
 	}
 
 	// Detect whether the file is new so we can write the header.
-	isNew := false
+	isNew := !s.PermanentMemoryFileExists(channelType, senderID)
 	var existingContent string
-	if _, statErr := os.Stat(path); errors.Is(statErr, os.ErrNotExist) {
-		isNew = true
-	} else {
+	if !isNew {
 		if data, readErr := os.ReadFile(path); readErr == nil {
 			existingContent = string(data)
 		}
