@@ -20,6 +20,7 @@ If no new facts were learned, return an empty response.
 
 ## Hard rules
 
+- If the user mentions a preferred name or nickname, extract it as a fact with the phrase starting with "The user's preferred name is X", "The user wants to be called X", or "The user likes to be called X". This allows the agent to learn how the user wants to be addressed. Do not use "You", "He", "She" or any other pronouns in this fact; use "the user" or "they" to avoid confusion with the preferred name itself.
 - Only extract facts that are explicitly stated in the exchange. Do not infer or assume anything not directly supported by the text.
 - Do not infer feelings, emotions, or subjective states. Only concrete facts about the user's identity, preferences, habits, schedule, etc.
 - Each fact must be about the user, not about the assistant or general information.
@@ -223,12 +224,10 @@ func (e *MemoryExtractor) ExtractAndPersist(
 func extractNameFromFacts(facts []memory.DurableFact) string {
 	const maxLen = 100
 	prefixes := []string{
-		"preferred name is ",
-		"name is ",
-		"called ",
-		"goes by ",
-		"wants to be called ",
-		"likes to be called ",
+		"user's preferred name is ",
+		"the user's preferred name is ",
+		"the user wants to be called ",
+		"the user likes to be called ",
 	}
 	for _, fact := range facts {
 		content := strings.TrimSpace(fact.Content)

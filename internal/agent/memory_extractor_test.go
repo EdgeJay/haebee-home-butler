@@ -133,39 +133,19 @@ func TestExtractNameFromFacts_PrefixPatterns(t *testing.T) {
 		want    string
 	}{
 		{
-			name:    "preferred name is",
-			content: "Preferred name is Alice",
+			name:    "The user's preferred name is",
+			content: "The user's preferred name is Alice",
 			want:    "Alice",
 		},
 		{
-			name:    "name is",
-			content: "name is Bob",
+			name:    "The user wants to be called",
+			content: "The user wants to be called Bob",
 			want:    "Bob",
 		},
 		{
-			name:    "called",
-			content: "called Charlie",
+			name:    "The user likes to be called",
+			content: "The user likes to be called Charlie",
 			want:    "Charlie",
-		},
-		{
-			name:    "goes by",
-			content: "goes by Dave",
-			want:    "Dave",
-		},
-		{
-			name:    "wants to be called",
-			content: "wants to be called Eve",
-			want:    "Eve",
-		},
-		{
-			name:    "likes to be called",
-			content: "likes to be called Frank",
-			want:    "Frank",
-		},
-		{
-			name:    "mixed case prefix",
-			content: "NAME IS Grace",
-			want:    "Grace",
 		},
 		{
 			name:    "prefix embedded in sentence",
@@ -174,7 +154,7 @@ func TestExtractNameFromFacts_PrefixPatterns(t *testing.T) {
 		},
 		{
 			name:    "trailing punctuation stripped",
-			content: "preferred name is Iris.",
+			content: "The user's preferred name is Iris.",
 			want:    "Iris",
 		},
 		{
@@ -216,8 +196,8 @@ func TestExtractNameFromFacts_NameTooLong_Discarded(t *testing.T) {
 func TestExtractNameFromFacts_FirstMatchReturned(t *testing.T) {
 	facts := []memory.DurableFact{
 		{Date: "2026-04-24", Content: "Favourite colour: blue"},
-		{Date: "2026-04-24", Content: "preferred name is Jack"},
-		{Date: "2026-04-24", Content: "preferred name is Jill"},
+		{Date: "2026-04-24", Content: "The user's preferred name is Jack"},
+		{Date: "2026-04-24", Content: "The user's preferred name is Jill"},
 	}
 	got := extractNameFromFacts(facts)
 	if got != "Jack" {
@@ -228,7 +208,7 @@ func TestExtractNameFromFacts_FirstMatchReturned(t *testing.T) {
 // --- name-save pipeline in ExtractAndPersist ---
 
 func TestExtractAndPersist_NameFactSaved(t *testing.T) {
-	stub := &stubOllamaClient{reply: "- preferred name is Kate"}
+	stub := &stubOllamaClient{reply: "- User's preferred name is Kate"}
 	e, memStore, _ := newTestExtractor(t, stub)
 
 	e.ExtractAndPersist(context.Background(), "telegram", "kate", "s1", "call me Kate", "Sure!")
