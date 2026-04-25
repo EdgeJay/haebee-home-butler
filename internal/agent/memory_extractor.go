@@ -32,15 +32,30 @@ If no new facts were learned, return an empty response.
 - Do not include any conversational filler, greetings, or task results.
 - Do not record absence of information. Only record positive, confirmed facts. Do not write bullets like "there is no mention of X" or "no information about Y was provided".`
 
-const durableFactExtractionTemplate = `The following is a conversation between a user and an assistant.
-Extract any new, durable facts about the user that are explicitly stated in this exchange. Return ONLY a Markdown bullet list of concise facts (one fact per bullet). If no new facts were learned, return an empty response.
+const durableFactExtractionTemplate = `The following is a conversation between a user and an assistant represented by the sections "### User" and "### Assistant".
+
+Rules:
+- Extract any new, durable facts about the user that are explicitly stated in this exchange.
+- Return ONLY a Markdown bullet list of concise facts (one fact per bullet).
+- If no new facts were learned, return an empty response.
+
+---
 
 ## Conversation
 
-User: %s
+### User
 
-Assistant: %s
+%s
+
+### Assistant
+
+%s
+
+---
+
+Now extract durable facts about the user from this exchange, following the rules described above.
 `
+
 const sessionSummaryPrompt = `You are a session summariser. Given the following conversation history, write a concise
 Markdown bullet list (1 to 5 bullets) summarising the key facts or decisions from this
 session. Focus on what is useful to remember for future sessions.
@@ -92,6 +107,7 @@ func (e *MemoryExtractor) ExtractAndPersist(
 		slog.String("action", "extract_and_persist"),
 		slog.String("userMsg", userMsg),
 		slog.String("agentReply", agentReply),
+		slog.String("extractionText", fmt.Sprintf(durableFactExtractionTemplate, userMsg, agentReply)),
 	)
 
 	// Step 1 — Fact extraction LLM call.
