@@ -68,7 +68,7 @@ func TestReadFacts_PresentFile_ReturnsContent(t *testing.T) {
 	if err := os.MkdirAll(memDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	content := "# User Memory — alice (telegram)\n\n- [2026-04-23] Preferred name: Alice\n"
+	content := "# User Memory — alice (telegram)\n\n## Facts\n\n- [2026-04-23] Preferred name: Alice\n"
 	path := s.MemoryFilePath("telegram", "alice")
 	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
 		t.Fatal(err)
@@ -119,6 +119,9 @@ func TestAppendFacts_WritesHeaderAndBullet(t *testing.T) {
 	if !strings.Contains(content, "# User Memory — carol (telegram)") {
 		t.Errorf("missing header; got:\n%s", content)
 	}
+	if !strings.Contains(content, "## Facts") {
+		t.Errorf("missing facts heading; got:\n%s", content)
+	}
 	if !strings.Contains(content, "- [2026-04-23] Favourite colour: blue") {
 		t.Errorf("missing fact bullet; got:\n%s", content)
 	}
@@ -142,9 +145,12 @@ func TestAppendFacts_AppendsOnSubsequentCalls(t *testing.T) {
 	data, _ := os.ReadFile(s.MemoryFilePath("telegram", "dave"))
 	content := string(data)
 
-	// Header must appear exactly once.
+	// Header and facts heading must appear exactly once each.
 	if count := strings.Count(content, "# User Memory"); count != 1 {
 		t.Errorf("expected header once, found %d times in:\n%s", count, content)
+	}
+	if count := strings.Count(content, "## Facts"); count != 1 {
+		t.Errorf("expected facts heading once, found %d times in:\n%s", count, content)
 	}
 	if !strings.Contains(content, "First fact") {
 		t.Errorf("missing first fact; got:\n%s", content)
@@ -242,12 +248,12 @@ func TestParsePreferredName(t *testing.T) {
 		},
 		{
 			name:    "no section",
-			content: "# User Memory — id (telegram)\n\n- [2026-04-24] Some fact\n",
+			content: "# User Memory — id (telegram)\n\n## Facts\n\n- [2026-04-24] Some fact\n",
 			want:    "",
 		},
 		{
 			name:    "section with name",
-			content: "# User Memory — id (telegram)\n\n## Preferred Name\n\nAlice\n\n- [2026-04-24] Some fact\n",
+			content: "# User Memory — id (telegram)\n\n## Preferred Name\n\nAlice\n\n## Facts\n\n- [2026-04-24] Some fact\n",
 			want:    "Alice",
 		},
 		{
@@ -311,19 +317,19 @@ func TestUpsertPreferredName(t *testing.T) {
 		},
 		{
 			name:        "header and facts inserts section before facts",
-			existing:    "# User Memory — u1 (telegram)\n\n- [2026-04-24] Some fact\n",
+			existing:    "# User Memory — u1 (telegram)\n\n## Facts\n\n- [2026-04-24] Some fact\n",
 			senderID:    "u1",
 			channelType: "telegram",
 			newName:     "Carol",
-			wantContain: []string{"## Preferred Name", "Carol", "- [2026-04-24] Some fact"},
+			wantContain: []string{"## Preferred Name", "Carol", "## Facts", "- [2026-04-24] Some fact"},
 		},
 		{
 			name:        "facts preserved after section insert",
-			existing:    "# User Memory — u1 (telegram)\n\n- [2026-04-24] Old fact\n",
+			existing:    "# User Memory — u1 (telegram)\n\n## Facts\n\n- [2026-04-24] Old fact\n",
 			senderID:    "u1",
 			channelType: "telegram",
 			newName:     "Dave",
-			wantContain: []string{"Dave", "Old fact"},
+			wantContain: []string{"Dave", "## Facts", "Old fact"},
 		},
 		{
 			name:        "existing section name is replaced",
@@ -336,11 +342,11 @@ func TestUpsertPreferredName(t *testing.T) {
 		},
 		{
 			name:        "existing section with facts preserves facts",
-			existing:    "# User Memory — u1 (telegram)\n\n## Preferred Name\n\nOld\n\n- [2026-04-24] Kept fact\n",
+			existing:    "# User Memory — u1 (telegram)\n\n## Preferred Name\n\nOld\n\n## Facts\n\n- [2026-04-24] Kept fact\n",
 			senderID:    "u1",
 			channelType: "telegram",
 			newName:     "Frank",
-			wantContain: []string{"Frank", "Kept fact"},
+			wantContain: []string{"Frank", "## Facts", "Kept fact"},
 			wantAbsent:  []string{"Old\n"},
 		},
 		{
@@ -407,7 +413,7 @@ func TestReadPreferredName_NoSection(t *testing.T) {
 	if err := os.MkdirAll(memDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	content := "# User Memory — u1 (telegram)\n\n- [2026-04-24] Some fact\n"
+	content := "# User Memory — u1 (telegram)\n\n## Facts\n\n- [2026-04-24] Some fact\n"
 	if err := os.WriteFile(s.MemoryFilePath("telegram", "u1"), []byte(content), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -424,7 +430,7 @@ func TestReadPreferredName_WithSection(t *testing.T) {
 	if err := os.MkdirAll(memDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	content := "# User Memory — u1 (telegram)\n\n## Preferred Name\n\nJane\n\n- [2026-04-24] Some fact\n"
+	content := "# User Memory — u1 (telegram)\n\n## Preferred Name\n\nJane\n\n## Facts\n\n- [2026-04-24] Some fact\n"
 	if err := os.WriteFile(s.MemoryFilePath("telegram", "u1"), []byte(content), 0o644); err != nil {
 		t.Fatal(err)
 	}
