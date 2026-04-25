@@ -2,7 +2,6 @@ package agent
 
 import (
 	"context"
-	"fmt"
 	"log/slog"
 	"strings"
 	"sync"
@@ -13,11 +12,24 @@ import (
 	"github.com/EdgeJay/haebee-home-butler/internal/memory"
 )
 
-const durableFactExtractionPrompt = `You are a memory recorder. Given the following user-assistant exchange, extract any new,
-durable facts about the user (e.g., preferred name, preferences, habits, schedule).
+const durableFactExtractionPrompt = `You are a memory recorder.
+Given the following exchange between the user and the assistant extract any new, durable facts about 
+the user (e.g., preferred name, preferences, habits, schedule).
 Return ONLY a Markdown bullet list of concise facts (one fact per bullet).
 If no new facts were learned, return an empty response.
-Do not include conversational filler, greetings, or task results.`
+
+## Hard rules
+
+- If the user mentions a preferred name or nickname, extract it as a fact with the phrase starting with "The user's preferred name is X", "The user wants to be called X", or "The user likes to be called X". This allows the agent to learn how the user wants to be addressed. Do not use "You", "He", "She" or any other pronouns in this fact; use "the user" or "they" to avoid confusion with the preferred name itself.
+- Only extract facts that are explicitly stated in the exchange. Do not infer or assume anything not directly supported by the text.
+- Do not infer feelings, emotions, or subjective states. Only concrete facts about the user's identity, preferences, habits, schedule, etc.
+- Each fact must be about the user, not about the assistant or general information.
+- Return facts as concise bullet points.
+- If the bullet point need to refer to the user, use "the user" or "they" rather than a name or "You", "He" or "She", to avoid confusion with the preferred name fact. This applies to all facts about the user.
+- If the bullet point need to refer to the assistant, use "the assistant" rather than "I", to avoid confusion with the preferred name fact. This applies to all facts about the assistant.
+- Do not include any explanations, commentary, or non-fact information. Return ONLY the bullet list.
+- Do not include any conversational filler, greetings, or task results.
+- Do not record absence of information. Only record positive, confirmed facts. Do not write bullets like "there is no mention of X" or "no information about Y was provided".`
 
 const sessionSummaryPrompt = `You are a session summariser. Given the following conversation history, write a concise
 Markdown bullet list (1 to 5 bullets) summarising the key facts or decisions from this
@@ -68,12 +80,15 @@ func (e *MemoryExtractor) ExtractAndPersist(
 		slog.String("session_id", sessionID),
 		slog.String("user_id", senderID),
 		slog.String("action", "extract_and_persist"),
+		slog.String("userMsg", userMsg),
+		slog.String("agentReply", agentReply),
 	)
 
 	// Step 1 — Fact extraction LLM call.
-	exchangeText := fmt.Sprintf("User: %s\nAssistant: %s", userMsg, agentReply)
 	raw, err := e.client.Chat(ctx, durableFactExtractionPrompt, []ollamaapi.Message{
-		{Role: "user", Content: exchangeText},
+		{Role: "user", Content: userMsg},
+		{Role: "assistant", Content: agentReply},
+		{Role: "user", Content: "Start extracting facts from this exchange."},
 	})
 	if err != nil {
 		e.logger.Error("fact extraction LLM call failed",
@@ -85,6 +100,14 @@ func (e *MemoryExtractor) ExtractAndPersist(
 		)
 		return // LLM is unavailable; skip summary extraction too
 	}
+
+	e.logger.Debug("fact extract raw text",
+		slog.String("component", "agent.MemoryExtractor"),
+		slog.String("session_id", sessionID),
+		slog.String("user_id", senderID),
+		slog.String("action", "fact_extracted"),
+		slog.String("raw_text", raw),
+	)
 
 	// Step 2 — Write facts (errors logged, do not block summary step).
 	facts := parseBulletFacts(raw)
@@ -112,6 +135,28 @@ func (e *MemoryExtractor) ExtractAndPersist(
 				slog.String("action", "facts_written"),
 				slog.Int("fact_count", len(facts)),
 			)
+		}
+	}
+
+	// Step 2a — Preferred-name detection: scan extracted facts for a name
+	// phrase and persist it when none is yet stored for this user.
+	if detected := extractNameFromFacts(facts); detected != "" {
+		if e.memStore.ReadPreferredName(channelType, senderID) == "" {
+			if err := e.memStore.WritePreferredName(channelType, senderID, detected); err != nil {
+				e.logger.Error("failed to save preferred name",
+					slog.String("component", "agent.MemoryExtractor"),
+					slog.String("session_id", sessionID),
+					slog.String("user_id", senderID),
+					slog.String("error", err.Error()),
+				)
+			} else {
+				e.logger.Info("preferred name saved",
+					slog.String("component", "agent.MemoryExtractor"),
+					slog.String("session_id", sessionID),
+					slog.String("user_id", senderID),
+					slog.String("name", detected),
+				)
+			}
 		}
 	}
 
@@ -169,6 +214,40 @@ func (e *MemoryExtractor) ExtractAndPersist(
 		slog.String("user_id", senderID),
 		slog.String("action", "daily_summary_written"),
 	)
+}
+
+// extractNameFromFacts scans a slice of durable facts for a preferred-name
+// indicator and returns the first detected name. It searches each fact's
+// Content field (case-insensitively) for known name-indicating phrases and
+// returns the text that follows the matched phrase, trimmed and validated.
+// Returns an empty string if no name is found or all candidates are invalid.
+func extractNameFromFacts(facts []memory.DurableFact) string {
+	const maxLen = 100
+	prefixes := []string{
+		"user's preferred name is ",
+		"the user's preferred name is ",
+		"the user wants to be called ",
+		"the user likes to be called ",
+	}
+	for _, fact := range facts {
+		content := strings.TrimSpace(fact.Content)
+		lower := strings.ToLower(content)
+		for _, prefix := range prefixes {
+			idx := strings.Index(lower, prefix)
+			if idx < 0 {
+				continue
+			}
+			// Extract the name portion from the original-case content.
+			candidate := strings.TrimSpace(content[idx+len(prefix):])
+			// Strip trailing sentence punctuation.
+			candidate = strings.TrimRight(candidate, ".,;!?")
+			candidate = strings.TrimSpace(candidate)
+			if candidate != "" && len(candidate) <= maxLen {
+				return candidate
+			}
+		}
+	}
+	return ""
 }
 
 // parseBulletFacts parses a Markdown bullet list into DurableFact values.

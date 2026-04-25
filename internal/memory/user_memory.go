@@ -12,6 +12,9 @@ import (
 )
 
 const defaultSummaryThreshold = 20
+const maxPreferredNameLen = 100
+const preferredNameHeading = "## Preferred Name"
+const factsHeading = "## Facts"
 
 // DurableFact is a single piece of user information extracted from a
 // conversation exchange, ready to be appended to a permanent memory file.
@@ -94,6 +97,15 @@ func (s *UserMemoryStore) userMutex(channelType, senderID string) *sync.Mutex {
 	return v.(*sync.Mutex)
 }
 
+// Returns true if the permanent memory file for the given user exists, false if it does not exist
+func (s *UserMemoryStore) PermanentMemoryFileExists(channelType, senderID string) bool {
+	path := s.MemoryFilePath(channelType, senderID)
+	if _, statErr := os.Stat(path); errors.Is(statErr, os.ErrNotExist) {
+		return false
+	}
+	return true
+}
+
 // AppendFacts appends Durable Fact bullets to the permanent memory file,
 // creating the file and the memory/ directory if needed. Facts with empty
 // Content (after trimming) are skipped. Safe for concurrent use via a
@@ -122,9 +134,12 @@ func (s *UserMemoryStore) AppendFacts(channelType, senderID string, facts []Dura
 	}
 
 	// Detect whether the file is new so we can write the header.
-	isNew := false
-	if _, err := os.Stat(path); errors.Is(err, os.ErrNotExist) {
-		isNew = true
+	isNew := !s.PermanentMemoryFileExists(channelType, senderID)
+	var existingContent string
+	if !isNew {
+		if data, readErr := os.ReadFile(path); readErr == nil {
+			existingContent = string(data)
+		}
 	}
 
 	f, err := os.OpenFile(path, os.O_APPEND|os.O_WRONLY|os.O_CREATE, 0o644)
@@ -134,8 +149,12 @@ func (s *UserMemoryStore) AppendFacts(channelType, senderID string, facts []Dura
 	defer f.Close()
 
 	if isNew {
-		if _, err := fmt.Fprintf(f, "# User Memory — %s (%s)\n\n", senderID, channelType); err != nil {
+		if _, err := fmt.Fprintf(f, "# User Memory — %s (%s)\n\n%s\n\n", senderID, channelType, factsHeading); err != nil {
 			return fmt.Errorf("memory: write header to %s: %w", path, err)
+		}
+	} else if !strings.Contains(existingContent, "\n"+factsHeading) {
+		if _, err := fmt.Fprintf(f, "\n%s\n\n", factsHeading); err != nil {
+			return fmt.Errorf("memory: write facts heading to %s: %w", path, err)
 		}
 	}
 
@@ -204,4 +223,121 @@ func (s *UserMemoryStore) AppendDailySummary(channelType, senderID string, summa
 		return fmt.Errorf("memory: write separator to %s: %w", path, err)
 	}
 	return nil
+}
+
+// ReadPreferredName returns the user's stored preferred name from their memory
+// file, or an empty string if no name has been saved yet. Safe for concurrent
+// use without acquiring the per-user mutex.
+func (s *UserMemoryStore) ReadPreferredName(channelType, senderID string) string {
+	return parsePreferredName(s.ReadFacts(channelType, senderID))
+}
+
+// WritePreferredName upserts the preferred name into the user's memory file,
+// creating the file and memory/ directory if needed. Returns nil without
+// writing if name is empty after trimming or exceeds maxPreferredNameLen.
+// Safe for concurrent use via the per-user mutex.
+func (s *UserMemoryStore) WritePreferredName(channelType, senderID, name string) error {
+	name = strings.TrimSpace(name)
+	if name == "" || len(name) > maxPreferredNameLen {
+		return nil
+	}
+
+	path := s.MemoryFilePath(channelType, senderID)
+	dir := filepath.Dir(path)
+
+	mu := s.userMutex(channelType, senderID)
+	mu.Lock()
+	defer mu.Unlock()
+
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return fmt.Errorf("memory: create directory %s: %w", dir, err)
+	}
+
+	var existing string
+	data, err := os.ReadFile(path)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("memory: read %s: %w", path, err)
+	}
+	existing = string(data)
+
+	updated := upsertPreferredName(existing, senderID, channelType, name)
+	if err := os.WriteFile(path, []byte(updated), 0o644); err != nil {
+		return fmt.Errorf("memory: write preferred name to %s: %w", path, err)
+	}
+	return nil
+}
+
+// parsePreferredName extracts the preferred name from the body of a memory
+// file. Looks for a "## Preferred Name" section and returns the first
+// non-blank line following the heading. Returns empty string if the section
+// is absent or contains no name.
+func parsePreferredName(content string) string {
+	var bodyStart int
+	if strings.HasPrefix(content, preferredNameHeading) {
+		bodyStart = len(preferredNameHeading)
+	} else {
+		idx := strings.Index(content, "\n"+preferredNameHeading)
+		if idx < 0 {
+			return ""
+		}
+		bodyStart = idx + 1 + len(preferredNameHeading)
+	}
+	after := content[bodyStart:]
+	// Skip the newline after the heading and any following blank lines.
+	for len(after) > 0 && (after[0] == '\n' || after[0] == '\r') {
+		after = after[1:]
+	}
+	if len(after) == 0 {
+		return ""
+	}
+	end := strings.IndexByte(after, '\n')
+	if end < 0 {
+		return strings.TrimSpace(after)
+	}
+	return strings.TrimSpace(after[:end])
+}
+
+// upsertPreferredName inserts or replaces the "## Preferred Name" section in a
+// memory file, returning the updated content. Pure function; performs no I/O.
+// If existing is empty a new file is created with the standard header. When
+// the section is absent it is inserted immediately after the first line (the
+// "# User Memory" header). When the section already exists only the name
+// value line is replaced.
+func upsertPreferredName(existing, senderID, channelType, name string) string {
+	headingLine := fmt.Sprintf("\n%s\n", preferredNameHeading)
+	fileHeader := fmt.Sprintf("# User Memory — %s (%s)", senderID, channelType)
+
+	if strings.TrimSpace(existing) == "" {
+		return fileHeader + "\n\n" + preferredNameHeading + "\n\n" + name + "\n\n"
+	}
+
+	if idx := strings.Index(existing, headingLine); idx >= 0 {
+		// Section found: locate and replace the name value line.
+		afterHeading := idx + len(headingLine)
+		rest := existing[afterHeading:]
+		// Skip blank lines between heading and name.
+		blankLen := 0
+		for blankLen < len(rest) && rest[blankLen] == '\n' {
+			blankLen++
+		}
+		nameStart := afterHeading + blankLen
+		nameEnd := strings.IndexByte(existing[nameStart:], '\n')
+		if nameEnd < 0 {
+			return existing[:nameStart] + name + "\n"
+		}
+		nameEnd += nameStart
+		return existing[:nameStart] + name + existing[nameEnd:]
+	}
+
+	// No section: insert immediately after the first line (header).
+	firstNL := strings.IndexByte(existing, '\n')
+	if firstNL < 0 {
+		return existing + "\n\n" + preferredNameHeading + "\n\n" + name + "\n\n"
+	}
+	rest := existing[firstNL+1:]
+	// Strip leading blank lines to avoid double-blank before the section.
+	for len(rest) > 0 && rest[0] == '\n' {
+		rest = rest[1:]
+	}
+	return existing[:firstNL+1] + "\n" + preferredNameHeading + "\n\n" + name + "\n\n" + rest
 }
