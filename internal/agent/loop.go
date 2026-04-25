@@ -86,6 +86,18 @@ func (o *OllamaAgentLoop) Dispatch(ctx context.Context, msg gateway.Authenticate
 	}
 	messages = append(messages, ollamaapi.Message{Role: "user", Content: msg.Text})
 
+	// determine if chat was initiated by user or agent (e.g. via standoff) and log accordingly
+	var userInitiated bool
+	if len(history) == 0 {
+		userInitiated = true
+		o.logger.Info("initiating new chat session",
+			slog.String("component", "agent.OllamaAgentLoop"),
+			slog.String("session_id", msg.SessionID),
+			slog.String("user_id", msg.SenderID),
+			slog.String("channel_type", string(msg.ChannelType)),
+		)
+	}
+
 	o.logger.Debug("system prompt and messages assembled",
 		slog.String("component", "agent.OllamaAgentLoop"),
 		slog.String("session_id", msg.SessionID),
@@ -108,7 +120,10 @@ func (o *OllamaAgentLoop) Dispatch(ctx context.Context, msg gateway.Authenticate
 
 	o.historyStore.Append(msg.SessionID, msg.Text, reply)
 
-	if o.memExtractor != nil {
+	// if new chat is initiated user, hold off memory extraction and persistence until after a successful response from the agent,
+	// to build up sufficient info collected from messages between user and assistant,
+	// to avoid extracting from failed or incomplete agent runs.
+	if o.memExtractor != nil && !userInitiated {
 		go o.memExtractor.ExtractAndPersist(ctx, string(msg.ChannelType), msg.SenderID, msg.SessionID, msg.Text, reply)
 	}
 
