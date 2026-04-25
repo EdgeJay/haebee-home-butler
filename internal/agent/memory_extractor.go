@@ -21,13 +21,15 @@ If no new facts were learned, return an empty response.
 
 ## Hard rules
 
-- If the user mentions a preferred name or nickname, extract it as a fact with the phrase starting with "The user's preferred name is X", "The user wants to be called X", or "The user likes to be called X". This allows the agent to learn how the user wants to be addressed. Do not use "You", "He", "She" or any other pronouns in this fact; use "the user" or "they" to avoid confusion with the preferred name itself.
+- If the user mentions a preferred name or nickname, extract it as a fact with the phrase starting with "The user's preferred name is X", "The user wants to be called X", or "The user likes to be called X". This allows the agent to learn how the user wants to be addressed.
+- Do not make assumptions about pronouns and do not use "they" to avoid confusion with the preferred name itself.
+- Until the user provides a preferred name, do not use any name or pronoun to refer to the user in the facts. Use phrases like "the user" instead.
 - Only extract facts that are explicitly stated in the exchange. Do not infer or assume anything not directly supported by the text.
 - Do not infer feelings, emotions, or subjective states. Only concrete facts about the user's identity, preferences, habits, schedule, etc.
 - Each fact must be about the user, not about the assistant or general information.
 - Return facts as concise bullet points.
-- If the bullet point need to refer to the user, use "the user" or "they" rather than a name or "You", "He" or "She", to avoid confusion with the preferred name fact. This applies to all facts about the user.
-- If the bullet point need to refer to the assistant, use "the assistant" rather than "I", to avoid confusion with the preferred name fact. This applies to all facts about the assistant.
+- If the bullet point need to refer to the user, strictly use "the user" rather than a name or "You", "He" or "She", to avoid confusion with the preferred name fact. This applies to all facts about the user.
+- If the bullet point need to refer to the assistant, strictly use "the assistant" rather than "I", to avoid confusion with the preferred name fact. This applies to all facts about the assistant.
 - Do not include any explanations, commentary, or non-fact information. Return ONLY the bullet list.
 - Do not include any conversational filler, greetings, or task results.
 - Do not record absence of information. Only record positive, confirmed facts. Do not write bullets like "there is no mention of X" or "no information about Y was provided".`
