@@ -151,6 +151,13 @@ func (o *OllamaClient) Chat(ctx context.Context, systemPrompt string, messages [
 		slog.Duration("latency", latency),
 	)
 
+	o.logger.Debug("ollama chat debug agent response",
+		slog.String("component", "providers.OllamaClient"),
+		slog.String("provider", "ollama"),
+		slog.String("model", o.model),
+		slog.String("agentResponse", reply),
+	)
+
 	return reply, nil
 }
 
