@@ -13,6 +13,7 @@ import (
 	"github.com/EdgeJay/haebee-home-butler/internal/config"
 	"github.com/EdgeJay/haebee-home-butler/internal/gateway"
 	"github.com/EdgeJay/haebee-home-butler/internal/memory"
+	"github.com/EdgeJay/haebee-home-butler/internal/users"
 )
 
 // stubOllamaClient is an in-package test double for ollamaChatClient.
@@ -268,6 +269,98 @@ func TestDispatch_NilMemStore_NoUserIdentityBlock(t *testing.T) {
 
 	if strings.Contains(stub.lastSystemPrompt, "## User Identity") {
 		t.Errorf("nil memStore must not inject ## User Identity; got:\n%s", stub.lastSystemPrompt)
+	}
+}
+
+// newTestLoopWithRuntimeCfg builds an OllamaAgentLoop with a custom RuntimeConfig and optional memStore.
+func newTestLoopWithRuntimeCfg(stub ollamaChatClient, histStore *memory.ChatHistoryStore, runtimeCfg config.RuntimeConfig, memStore *memory.UserMemoryStore) *OllamaAgentLoop {
+	return &OllamaAgentLoop{
+		cfg:          memory.WorkspaceConfig{},
+		runtimeCfg:   runtimeCfg,
+		client:       stub,
+		historyStore: histStore,
+		memStore:     memStore,
+		memExtractor: nil,
+		logger:       slog.New(slog.NewTextHandler(io.Discard, &slog.HandlerOptions{Level: slog.LevelError})),
+	}
+}
+
+func telegramMsgWithProfile(sessionID, senderID, text, displayName string) gateway.AuthenticatedMessage {
+	return gateway.AuthenticatedMessage{
+		InboundMessage: gateway.InboundMessage{
+			SenderID:    senderID,
+			ChannelType: config.ChannelTelegram,
+			Text:        text,
+		},
+		SessionID:   sessionID,
+		UserProfile: users.UserProfile{DisplayName: displayName},
+	}
+}
+
+func TestDispatch_AutoInjectUserName_InjectsDisplayNameFromProfile(t *testing.T) {
+	stub := &systemPromptStub{reply: "hello"}
+	runtimeCfg := config.RuntimeConfig{AutoInjectUserName: true}
+	loop := newTestLoopWithRuntimeCfg(stub, memory.NewChatHistoryStore(50), runtimeCfg, nil)
+
+	_, err := loop.Dispatch(context.Background(), telegramMsgWithProfile("s1", "user1", "hi", "Charlie"))
+	if err != nil {
+		t.Fatalf("Dispatch: %v", err)
+	}
+
+	if !strings.Contains(stub.lastSystemPrompt, "## User Identity") {
+		t.Errorf("system prompt missing ## User Identity section; got:\n%s", stub.lastSystemPrompt)
+	}
+	if !strings.Contains(stub.lastSystemPrompt, "The user's name is Charlie") {
+		t.Errorf("system prompt missing name statement; got:\n%s", stub.lastSystemPrompt)
+	}
+	if !strings.Contains(stub.lastSystemPrompt, "Address them as Charlie") {
+		t.Errorf("system prompt missing address instruction; got:\n%s", stub.lastSystemPrompt)
+	}
+}
+
+func TestDispatch_AutoInjectUserName_BypassesMemStore(t *testing.T) {
+	dir := t.TempDir()
+	memStore := memory.NewUserMemoryStore(dir, 20)
+	if err := memStore.WritePreferredName("telegram", "user1", "StoredName"); err != nil {
+		t.Fatalf("WritePreferredName: %v", err)
+	}
+
+	stub := &systemPromptStub{reply: "hello"}
+	runtimeCfg := config.RuntimeConfig{AutoInjectUserName: true}
+	loop := newTestLoopWithRuntimeCfg(stub, memory.NewChatHistoryStore(50), runtimeCfg, memStore)
+
+	_, err := loop.Dispatch(context.Background(), telegramMsgWithProfile("s1", "user1", "hi", "ProfileName"))
+	if err != nil {
+		t.Fatalf("Dispatch: %v", err)
+	}
+
+	if !strings.Contains(stub.lastSystemPrompt, "ProfileName") {
+		t.Errorf("system prompt should contain profile display name; got:\n%s", stub.lastSystemPrompt)
+	}
+	// memStore's preferred name must not appear — auto-inject bypasses the memStore path
+	if strings.Contains(stub.lastSystemPrompt, "StoredName") {
+		t.Errorf("system prompt must not contain memStore name when auto_inject_user_name is true; got:\n%s", stub.lastSystemPrompt)
+	}
+}
+
+func TestDispatch_AutoInjectUserName_False_FallsThroughToMemStore(t *testing.T) {
+	dir := t.TempDir()
+	memStore := memory.NewUserMemoryStore(dir, 20)
+	if err := memStore.WritePreferredName("telegram", "user1", "StoredName"); err != nil {
+		t.Fatalf("WritePreferredName: %v", err)
+	}
+
+	stub := &systemPromptStub{reply: "hello"}
+	runtimeCfg := config.RuntimeConfig{AutoInjectUserName: false}
+	loop := newTestLoopWithRuntimeCfg(stub, memory.NewChatHistoryStore(50), runtimeCfg, memStore)
+
+	_, err := loop.Dispatch(context.Background(), telegramMsgWithProfile("s1", "user1", "hi", "ProfileName"))
+	if err != nil {
+		t.Fatalf("Dispatch: %v", err)
+	}
+
+	if !strings.Contains(stub.lastSystemPrompt, "StoredName") {
+		t.Errorf("system prompt should contain memStore preferred name when auto_inject_user_name is false; got:\n%s", stub.lastSystemPrompt)
 	}
 }
 

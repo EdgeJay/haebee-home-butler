@@ -231,6 +231,61 @@ func TestLoadChannelsConfig_FileNotFound(t *testing.T) {
 	}
 }
 
+// --- RuntimeConfig.AutoInjectUserName tests ---
+
+func TestLoadRuntimeConfig_AutoInjectUserName_True(t *testing.T) {
+	dir := t.TempDir()
+	path := writeFile(t, dir, "runtime.yml", `
+gateway_port: 8080
+log_level: info
+config_reload_interval: 10
+auto_inject_user_name: true
+`)
+
+	cfg, err := LoadRuntimeConfig(path)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if !cfg.AutoInjectUserName {
+		t.Errorf("auto_inject_user_name: got false, want true")
+	}
+}
+
+func TestLoadRuntimeConfig_AutoInjectUserName_False(t *testing.T) {
+	dir := t.TempDir()
+	path := writeFile(t, dir, "runtime.yml", `
+gateway_port: 8080
+log_level: info
+config_reload_interval: 10
+auto_inject_user_name: false
+`)
+
+	cfg, err := LoadRuntimeConfig(path)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if cfg.AutoInjectUserName {
+		t.Errorf("auto_inject_user_name: got true, want false")
+	}
+}
+
+func TestLoadRuntimeConfig_AutoInjectUserName_Absent(t *testing.T) {
+	dir := t.TempDir()
+	path := writeFile(t, dir, "runtime.yml", `
+gateway_port: 8080
+log_level: info
+config_reload_interval: 10
+`)
+
+	cfg, err := LoadRuntimeConfig(path)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if cfg.AutoInjectUserName {
+		t.Errorf("auto_inject_user_name: got true, want false (zero value) when absent")
+	}
+}
+
 // --- RuntimeConfig.MemorySummaryThreshold tests ---
 
 func TestLoadRuntimeConfig_MemorySummaryThreshold_Explicit(t *testing.T) {
