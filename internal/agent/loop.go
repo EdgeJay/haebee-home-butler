@@ -65,7 +65,10 @@ func (o *OllamaAgentLoop) Dispatch(ctx context.Context, msg gateway.Authenticate
 	systemPrompt := o.cfg.Soul.AssembleSystemPrompt(o.cfg.Identity)
 	systemPrompt = systemPrompt + "\n\n" + o.cfg.Procedures.AssembleSystemPrompt()
 
-	if o.memStore != nil {
+	if o.runtimeCfg.AutoInjectUserName {
+		systemPrompt = systemPrompt + "\n\n## User Identity\n\nThe user's name is " + msg.UserProfile.DisplayName +
+			". Address them as " + msg.UserProfile.DisplayName + " throughout this conversation unless they specify otherwise."
+	} else if o.memStore != nil {
 		preferredName := o.memStore.ReadPreferredName(string(msg.ChannelType), msg.SenderID)
 		o.logger.Debug("preferred name lookup",
 			slog.String("component", "agent.OllamaAgentLoop"),
