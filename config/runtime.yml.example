@@ -24,3 +24,10 @@ workspace_dir: "workspace"
 # Ollama context. Oldest turns are dropped when this limit is exceeded.
 # Defaults to 50 if absent or 0 (25 full exchanges).
 max_history_turns: 50
+
+# Control auto-injection of user's name into system prompt using info from USER_<platform>_<sender_id>.md file.
+# If true, the gateway will attempt to extract the user's name from the above mentioned markdown file and 
+# inject it into the system prompt.
+# This allows for more personalized interactions without manual prompt adjustments.
+# Defaults to false if absent.
+auto_inject_user_name: false

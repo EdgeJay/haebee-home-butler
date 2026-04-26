@@ -6,6 +6,7 @@ import (
 
 	ollamaapi "github.com/ollama/ollama/api"
 
+	"github.com/EdgeJay/haebee-home-butler/internal/config"
 	"github.com/EdgeJay/haebee-home-butler/internal/gateway"
 	"github.com/EdgeJay/haebee-home-butler/internal/memory"
 	"github.com/EdgeJay/haebee-home-butler/internal/providers"
@@ -22,6 +23,7 @@ type ollamaChatClient interface {
 // It is safe for concurrent use.
 type OllamaAgentLoop struct {
 	cfg          memory.WorkspaceConfig
+	runtimeCfg   config.RuntimeConfig
 	client       ollamaChatClient
 	historyStore *memory.ChatHistoryStore
 	memStore     *memory.UserMemoryStore
@@ -32,9 +34,17 @@ type OllamaAgentLoop struct {
 // NewOllamaAgentLoop constructs an OllamaAgentLoop with the given workspace
 // configuration, Ollama client, history store, memory store, and logger.
 // A MemoryExtractor is constructed internally from the provided stores.
-func NewOllamaAgentLoop(cfg memory.WorkspaceConfig, client *providers.OllamaClient, historyStore *memory.ChatHistoryStore, memStore *memory.UserMemoryStore, logger *slog.Logger) *OllamaAgentLoop {
+func NewOllamaAgentLoop(
+	cfg memory.WorkspaceConfig,
+	runtimeCfg config.RuntimeConfig,
+	client *providers.OllamaClient,
+	historyStore *memory.ChatHistoryStore,
+	memStore *memory.UserMemoryStore,
+	logger *slog.Logger,
+) *OllamaAgentLoop {
 	return &OllamaAgentLoop{
 		cfg:          cfg,
+		runtimeCfg:   runtimeCfg,
 		client:       client,
 		historyStore: historyStore,
 		memStore:     memStore,

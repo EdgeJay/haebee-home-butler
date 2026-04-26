@@ -77,7 +77,7 @@ func main() {
 
 	historyStore := memory.NewChatHistoryStore(runtimeCfg.MaxHistoryTurns)
 	memStore := memory.NewUserMemoryStore(workspaceDir, runtimeCfg.MemorySummaryThreshold)
-	agentLoop := agent.NewOllamaAgentLoop(workspaceCfg, ollamaClient, historyStore, memStore, logger)
+	agentLoop := agent.NewOllamaAgentLoop(workspaceCfg, *runtimeCfg, ollamaClient, historyStore, memStore, logger)
 
 	// generate random Telegram webhook secret at startup
 	// since it only needs to be consistent for the lifetime of the process
