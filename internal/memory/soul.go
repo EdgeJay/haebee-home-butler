@@ -33,14 +33,21 @@ func parseSoul(content string) AgentSoul {
 // AssembleSystemPrompt builds the LLM system prompt by prepending the identity
 // preamble to all non-empty SOUL.md sections joined with double newlines.
 func (s AgentSoul) AssembleSystemPrompt(identity AgentIdentity) string {
+	dateTimeFormat := "Mon 2 Jan 2006 15:04:05 MST"
+
 	// current time in human-readable format in the agent's local timezone
-	currentDateTime, err := utils.CurrentDateTimeInTimezone(identity.Timezone)
+	currentDateTime, err := utils.CurrentDateTimeInTimezone(identity.Timezone, dateTimeFormat)
+
 	if err != nil {
 		currentDateTime = "unknown"
 	}
+
+	// check if currentDataTime is in the morning, afternoon, evening, or night in the agent's local timezone and include that in the preamble
+	partOfDay := utils.PartOfDay(currentDateTime, dateTimeFormat)
+
 	preamble := fmt.Sprintf(
-		"You are %s (%s). Your Agent ID is %s. Your local timezone is %s. The current date & time is %s.",
-		identity.Name, identity.Role, identity.AgentID, identity.Timezone, currentDateTime,
+		"You are %s (%s). Your Agent ID is %s. Your local timezone is %s. The current date & time is %s which is %s part of the day.",
+		identity.Name, identity.Role, identity.AgentID, identity.Timezone, currentDateTime, partOfDay,
 	)
 
 	parts := []string{preamble}
