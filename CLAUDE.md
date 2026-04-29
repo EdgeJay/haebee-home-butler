@@ -1,6 +1,6 @@
 # haebee-home-butler Development Guidelines
 
-Auto-generated from all feature plans. Last updated: 2026-04-24
+Auto-generated from all feature plans. Last updated: 2026-04-30
 
 ## Active Technologies
 - None — allowlist and user profiles are read from YAML/Markdown files; no (001-gateway)
@@ -19,6 +19,8 @@ Auto-generated from all feature plans. Last updated: 2026-04-24
 - Filesystem — `workspace/memory/MEMORY_<channelType>_<senderID>.md`, `workspace/memory/MEMORY_<channelType>_<senderID>_<YYYY-MM-DD>.md` (006-agent-memory-files)
 - Go 1.26+ + `github.com/ollama/ollama/api` (existing); Go stdlib `os`, `bufio`, `path/filepath`, `strings`, `sync` (existing) (007-user-name-memory)
 - Filesystem — `workspace/memory/MEMORY_<channelType>_<senderID>.md` (existing from feature 006); extended with a `## Preferred Name` section (007-user-name-memory)
+- Go 1.26 + `github.com/ollama/ollama/api` (existing — used for embeddings and chat); `go.yaml.in/yaml/v4 v4.0.0-rc.4` (existing — SKILL.md frontmatter parsing); Go stdlib `sync`, `os`, `bufio`, `path/filepath`, `strings`, `math`, `encoding/json` (008-butler-skills)
+- Filesystem — `workspace/skills/<name>/SKILL.md` (skill definitions); `workspace/skills/SKILL_ACTIVITY.log` (append-only JSONL activation log) (008-butler-skills)
 
 - Go 1.26+ + Go standard library (`net/http`, `log/slog`, `encoding/json`, `sync`, `context`, `os`); `go.yaml.in/yaml/v4` for YAML parsing; no other third-party runtime dependencies (001-gateway)
 
@@ -38,9 +40,9 @@ tests/
 Go 1.26+: Follow standard conventions
 
 ## Recent Changes
+- 008-butler-skills: Added Go 1.26 + `github.com/ollama/ollama/api` (existing — used for embeddings and chat); `go.yaml.in/yaml/v4 v4.0.0-rc.4` (existing — SKILL.md frontmatter parsing); Go stdlib `sync`, `os`, `bufio`, `path/filepath`, `strings`, `math`, `encoding/json`
 - 007-user-name-memory: Added Go 1.26+ + `github.com/ollama/ollama/api` (existing); Go stdlib `os`, `bufio`, `path/filepath`, `strings`, `sync` (existing)
 - 006-agent-memory-files: Added Go 1.26+ + Go standard library (`os`, `bufio`, `path/filepath`, `sync`, `time`); `github.com/ollama/ollama/api` (existing); `go.yaml.in/yaml/v4 v4.0.0-rc.4` (existing for config)
-- 005-ollama-chat-history: Added Go 1.26 + `github.com/ollama/ollama/api` (existing); Go stdlib `sync`, `strings` (existing)
 
 
 <!-- MANUAL ADDITIONS START -->
