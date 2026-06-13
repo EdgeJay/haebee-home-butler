@@ -4,7 +4,7 @@ go 1.26
 
 require (
 	github.com/ollama/ollama v0.21.2
-	go.yaml.in/yaml/v4 v4.0.0-rc.4
+	go.yaml.in/yaml/v4 v4.0.0-rc.5
 )
 
 require (
