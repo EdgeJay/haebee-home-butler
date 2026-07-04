@@ -1,9 +1,9 @@
 module github.com/EdgeJay/haebee-home-butler
 
-go 1.26
+go 1.26.0
 
 require (
-	github.com/ollama/ollama v0.21.2
+	github.com/ollama/ollama v0.31.1
 	go.yaml.in/yaml/v4 v4.0.0-rc.4
 )
 
